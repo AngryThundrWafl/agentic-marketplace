@@ -10,8 +10,13 @@ source:
   - https://thinkingmachines.ai/news/inkling-2-mini/
   - https://recipes.vllm.ai/thinkingmachines/Inkling-2-Mini
   - https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp
-fetched: 2026-11-26
-covers: Complete provenance table with exact source URLs, reference pack mappings, fetch dates (2026-11-24 / 2026-11-26), redirects, Google Gemini API docs and model cards, derived vs. embedded open-weight URLs, Thinking Machines Inkling 2 Mini sources, and Agent Plugins / Agent Skills spec URLs
+  - https://platform.openai.com/docs/models
+  - https://platform.openai.com/docs/guides/prompting
+  - https://platform.openai.com/docs/guides/reasoning
+  - https://platform.openai.com/docs/api-reference/responses
+  - https://platform.openai.com/docs/guides/structured-outputs
+fetched: 2026-11-30
+covers: Complete provenance table with exact source URLs, reference pack mappings, fetch dates (2026-11-24 / 2026-11-26 / 2026-11-30), redirects, Google Gemini API docs and model cards, OpenAI API docs, derived vs. embedded open-weight URLs, Thinking Machines Inkling 2 Mini sources, and Agent Plugins / Agent Skills spec URLs
 ---
 
 # Reference Pack Source Provenance
@@ -19,7 +24,7 @@ covers: Complete provenance table with exact source URLs, reference pack mapping
 Tags: `[Claude docs]` = Anthropic Platform documentation. `[Vendor]` = Google Gemini, DeepSeek, Qwen, OpenAI, and Meta documentation/model cards. `[General]` = pack provenance/maintenance rules. `unverified` = absent from fetched sources.
 All primary sources below were fetched on **`2026-11-24`**. The distilled files in this directory are the committed runtime reference. `[General]`
 
-Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 Google Gemini docs & cards · 5 Agent Plugins & Skills specs · 6 Verification notes
+Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 Google Gemini docs & cards · 5 OpenAI API docs · 6 Agent Plugins & Skills specs · 7 Verification notes
 
 ## 1. Claude Platform Core, Formatting, Thinking, Guardrails & Evals (`[Claude docs]`)
 
@@ -100,7 +105,17 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 | `20` | **Gemini 4 Argon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Argon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
 | `21` | **Gemini 3.8 Flash Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
 
-## 5. Agent Plugins 1.0.0 & Agent Skills Specifications (`[Vendor]`)
+## 5. OpenAI API Docs (`23`, `[Vendor]`)
+
+| Reference File(s) | Model / Topic | Exact URL | Fetched | Notes |
+| --- | --- | --- | --- | --- |
+| `23`, `10` | **OpenAI Models** | `https://platform.openai.com/docs/models` | `2026-11-30` | `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna` limits. |
+| `23`, `10` | **Prompting Guide** | `https://platform.openai.com/docs/guides/prompting` | `2026-11-30` | Brief-style structure, literal execution, zero-shot first, delimiters. |
+| `23`, `10` | **Reasoning Models** | `https://platform.openai.com/docs/guides/reasoning` | `2026-11-30` | `reasoning.effort` (`low`–`max`), `text.verbosity`, unsupported `temperature`/`top_p`. |
+| `23`, `10` | **Responses API** | `https://platform.openai.com/docs/api-reference/responses` | `2026-11-30` | GPT-6.2 `developer`-first caching, static prefix & `previous_response_id` reasoning persistence. |
+| `23` | **Structured Outputs** | `https://platform.openai.com/docs/guides/structured-outputs` | `2026-11-30` | `text.format` `json_schema` and CFG adherence. |
+
+## 6. Agent Plugins 1.0.0 & Agent Skills Specifications (`[Vendor]`)
 
 | Spec Artifact | Exact Fetched URL | HTTP Status & Content-Type | Fetched |
 | --- | --- | --- | --- |
@@ -116,7 +131,7 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 | **MCP Servers Authoring** | `https://agent-plugins.org/plugin-authors/mcp-servers` | `200` (`text/html; charset=utf-8`) | `2026-11-24` |
 | **Client Extensions Authoring** | `https://agent-plugins.org/plugin-authors/client-extensions` | `200` (`text/html; charset=utf-8`) | `2026-11-24` |
 
-## 6. Provenance & Verification Notes `[General]`
+## 7. Provenance & Verification Notes `[General]`
 
 - **Claude redirects:** `be-clear-and-direct`, `use-xml-tags`, `long-context-tips`, `chain-of-thought`, and `extended-thinking-tips` all resolve to `claude-prompting-best-practices`. `[Claude docs]`
 - **Unfetched cross-references (`unverified`):** The Opus 5.5 (4 breaking API changes), Sonnet 5.5 (5 breaking API changes), and Haiku 5.5 migration guides, Managed Agents API specs, and `multimodal-crop-tool` cookbook code were not separately fetched—their unstated details remain `unverified`. `[General]`

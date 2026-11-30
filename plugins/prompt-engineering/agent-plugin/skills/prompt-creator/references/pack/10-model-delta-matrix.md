@@ -30,15 +30,19 @@ source:
   - https://thinkingmachines.ai/news/inkling-2-mini/
   - https://recipes.vllm.ai/thinkingmachines/Inkling-2-Mini
   - https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp
-fetched: 2026-11-26
-covers: Side-by-side matrix of covered Claude models, Google Gemini (Gemini 4 and 3.8 Flash), and open-weight families, migration triggers, and API compatibility snapshot
+  - https://platform.openai.com/docs/models
+  - https://platform.openai.com/docs/guides/prompting
+  - https://platform.openai.com/docs/guides/reasoning
+  - https://platform.openai.com/docs/api-reference/responses
+fetched: 2026-11-30
+covers: Side-by-side matrix of covered Claude models, Google Gemini (Gemini 4 and 3.8 Flash), OpenAI GPT-6 (`gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`), and open-weight families, migration triggers, and API compatibility snapshot
 ---
 
 # Model Delta Matrix
 
 Tags: `[Claude docs]` = directly from Anthropic's Claude model/thinking documentation. `[Vendor]` = from Google Gemini docs and open-weight vendor model cards. `[General]` = cross-model synthesis (must be tested). `unverified` = source docs silent.
 
-Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 Open-weight families · 5 Upgrade & tune · 6 Claude migrations · 7 API compatibility · 8 Gaps
+Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 OpenAI API · 5 Open-weight families · 6 Upgrade & tune · 7 Claude migrations · 8 API compatibility · 9 Gaps
 
 ## 1. Current Claude Models (`5.2` / `5.5`) `[Claude docs]`
 
@@ -71,7 +75,16 @@ Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 Open-weigh
 | **`gemini-4-argon`** | `low`, `medium` (default), `high` (`xhigh`: `unverified`) | `1,048,576` unified; `64K` sync / long decode | Custom sampling ignored; per-item `media_resolution` | Initial Gemini 4 frontier release; lower token spend per turn than Carbon. |
 | **`gemini-3.8-flash`** | `low`, `medium` (default), `high` (`minimal` & `thinking_budget` unsupported → error) | `1,048,576` input / `65,536` `max_output_tokens` (shared: `thoughtsTokenCount` + `candidatesTokenCount`) | Keep `temperature=1.0` (avoid lowering); drop deprecated sampling overrides | Migrate `3.7 Flash` `minimal` → `low`; preserve `thought_signature` or `previous_interaction_id`; tight `max_output_tokens` at `high` risks `MAX_TOKENS` truncation. |
 
-## 4. Open-Weight Family Summary `[Vendor]`
+## 4. OpenAI GPT-6 Series (`Astra`, `Sol`, `Terra`, `Luna`) `[Vendor]`
+
+| Model | `reasoning.effort` & Defaults | Context & Output Limits | Sampling, API & Role Controls | Key Gotchas & Migration Triggers |
+| :--- | :--- | :--- | :--- | :--- |
+| **`gpt-6.2-astra`** | `low`, `medium` (default), `high`, `xhigh`, `max` (`none`/`minimal` unsupported) | `1,050,000` (`1.05M`; `~922K` input) / `128,000` max output | `temperature`/`top_p` ignored or rejected; `text.verbosity` (`low`/`medium`/`high`); leading `developer` message in `input` | GPT-6.2 appends top-level `instructions` *after* `input` and drops reasoning items on prefix edits—keep prefixes static; defaults to concise literal execution; Critical Cyber / High Bio & AI Self-Improvement thresholds. |
+| **`gpt-6.2-sol`** / **`gpt-6.1-sol`** | `low`, `medium` (default), `high`, `xhigh`, `max` (`none`/`minimal` phased out) | `1,050,000` / `128,000` max output | Same Responses API (`previous_response_id`), `developer`-first caching, and `text.format` (`json_schema` / CFG) | Cost-efficient workhorse tier; prune legacy `"be concise"` rules; instruct explicitly if clarifying questions are needed before execution. |
+| **`gpt-6.1-terra`** | `low`, `medium` (default), `high` (`xhigh`/`max`/`none`: `unverified`) | `1,050,000` / `128,000` max output | `developer` role; `text.verbosity`; `temperature`/`top_p` unsupported | Balanced production tier for visual reasoning, document parsing, technical drawings, computer use, and natural writing. |
+| **`gpt-6-luna`** | `low`, `medium`, `high` (`none`/`xhigh`/`max`: `unverified`) | `1,050,000` / `128,000` max output | `developer` role; `text.format` (`json_schema` / CFG) | Fastest, lowest-cost tier for high-volume extraction, classification, and transformation. |
+
+## 5. Open-Weight Family Summary `[Vendor]`
 
 | Family / Variant | Thinking / Reasoning Control | Recommended Sampling | Key Structural / Prompt Rule |
 | --- | --- | --- | --- |
@@ -83,7 +96,7 @@ Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 Open-weigh
 | **Meta Llama 3.3** (`70B`, `128K`) & **Llama 4** (`Scout` `10M`, `Maverick` `1M`) | None (`unverified`) | `unverified` | Distinct headers/stops (`<\|eot_id\|>` vs `<\|eot\|>`); Pythonic `[func(k=v)]` tools; external Llama Guard. |
 | **Inkling 2 Mini** (`26.4B` / `3.4B` base, `5.4B` eff., `1M`) | `reasoning_effort` (`0.0`–`0.99` / `"none"`..`"max"`, default `0.9`; cannot fully disable) | `do_sample: true`, `temp=1.0` (`top_p`/`top_k` `unverified`) | `<\|message_*\|>` + `<\|content_*\|>` blocks; 3x looped middle layers; cap `max_tokens`/turns & sandbox tools (`oQ4e-mtp` for oMLX). |
 
-## 5. When to Upgrade & Re-Tune Prompts `[General]`
+## 6. When to Upgrade & Re-Tune Prompts `[General]`
 
 - **Always re-sweep `effort` and `max_tokens`** on every Claude minor/major bump (`5` → `5.1` → `5.2` or `5` → `5.5`): identical effort names produce different reasoning depths, and preserved thinking counts against `max_tokens`. `[Claude docs]` `[General]`
 - **Prune before adding:** Most cross-version regressions come from obsolete scaffolding (`budget_tokens`, prefill, sampling params, forced `tool_choice`, `"do not think"`, `"be conservative"`, or Opus 5 verification prompts) rather than missing rules. `[Claude docs]` `[General]`
@@ -92,14 +105,14 @@ Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 Open-weigh
 - **Check prompt-cache invalidation triggers:** Changing top-level `output_config.effort`, `thinking` mode, or `output_config.format` invalidates cached prefixes; use beta per-message effort (`mid-conversation-output-config-2026-07-01`) for dynamic turns. `[Claude docs]`
 - **Treat cross-family numbers as `unverified` until measured:** Never copy Claude `effort` prompts or open-weight sampling presets across model families without running your task eval suite. `[General]`
 
-## 6. Per-Model Quick Migration Actions `[Claude docs]`
+## 7. Per-Model Quick Migration Actions `[Claude docs]`
 
 - **To Fable 5.2 / Mythos 5.2:** Start `effort: high`, audit/prune legacy delegate and token-budget rules, add `"Finishing work"` at `low`/`medium`, add code-ownership only if consolidation is wanted, and enable `display: "updates"` + silent-streak reminder for interactive UIs.
 - **To Opus 5.5:** Re-sweep `effort` starting at `medium`, convert Opus 5 `thinking: disabled` calls to `low` effort, add unattended checklist loop (`<=3` auto-continues), tag user-pasted text with random IDs, and name specific frontend anti-patterns.
 - **To Sonnet 5.5:** Re-sweep `effort` (`medium` coding / `high` default), cap unrequested tests/files and `xhigh`/`max` reviewer subagents, add JSON reasoning nudge at `low`/`medium`, and keep mid-turn user text after the last `tool_result`.
 - **To Haiku 5.5:** Raise `max_tokens` for default adaptive thinking (`budget_tokens` → `400`), pass `{{current_date}}` for search, guard `disabled` + JSON tool skipping, check for empty text at `xhigh`, and handle `stop_reason: "refusal"` client-side.
 
-## 7. Context, `max_tokens`, and API Compatibility Snapshot `[Claude docs]`
+## 8. Context, `max_tokens`, and API Compatibility Snapshot `[Claude docs]`
 
 - **Hard `max_tokens` ceiling:** Up to `128K` on `4.6`–`5.5` models (`64K` on `4.5`; `300K` Batches beta `output-300k-2026-03-24`), covering internal thinking + visible text combined.
 - **Sampling params (`temperature`, `top_p`, `top_k`):** Rejected (`400`) for non-default values on `4.7`/`4.8`/`5`/`5.1`/`5.2`/`5.5`/`Mythos Preview`, and rejected unconditionally under API version `2026-10-21`.
@@ -108,7 +121,7 @@ Contents: 1 Current Claude · 2 Legacy Claude · 3 Google Gemini · 4 Open-weigh
 - **Client-side refusal & schema guardrails:** Always handle `stop_reason: "refusal"` (`stop_details.category`) and `stop_reason: "max_tokens"` explicitly in harness code; never assume HTTP `200` guarantees valid JSON. `[Claude docs]`
 - **Preserved-thinking models (`Fable 5.1/5.2`, `Mythos 5.1/5.2`, `Opus 5.5`, `Sonnet 5.5`, `Haiku 5.5`):** Keep history append-only; use mid-conversation `system` messages or server compaction (`clear_thinking_20251015`) instead of editing earlier turns.
 
-## 8. Gaps / `unverified`
+## 9. Gaps / `unverified`
 
 - Exact numerical token multipliers per Claude `effort` tier, TTFT/TPS comparisons across models, and missing context-window sizes where model prompting pages are silent (`Fable 5`, `Fable 5.1`, `Sonnet 5`, `DeepSeek-R1-0528`, `gpt-oss`) are `unverified`.
 - Detailed breaking API changes referenced in the Opus 5.5 (4 changes) and Sonnet 5.5 (5 changes) migration guides are `unverified` here.
