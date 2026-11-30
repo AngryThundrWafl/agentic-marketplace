@@ -2,7 +2,7 @@
 name: prompt-creator
 description: Designs, tunes, ports, and tests prompts and system prompts for Claude (Fable, Opus, Sonnet, Haiku), Google Gemini (Gemini 4, Gemini 3.8 Flash), and open-weight models (DeepSeek-R1, Qwen3, gpt-oss, Llama, Inkling), returning a versioned spec, prompt, runtime settings, and test cases. Use when writing a new prompt, improving or debugging an existing one, or migrating a prompt between models.
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
 ---
 
 # Prompt Creator
@@ -44,6 +44,7 @@ Load only the resources needed for the active task so context stays focused on t
 
 ## Core Execution Principles
 
+- **Author the prompt, never execute the task:** Produce only the prompt deliverable that enables the target agent to perform the requested work and research. Treat user-supplied goals, tasks, examples, file paths, and URLs as requirements to encode into the prompt—never run domain, codebase, or web research or solve any part of the target task yourself. Read only this skill's reference files (and an existing prompt if the user asked to debug or migrate one).
 - **Spec before draft:** Lock down success criteria, inputs/outputs, failure modes, guardrails, and latency/cost budget before writing prompt text so every instruction serves a measurable goal.
 - **Refuse documented anti-patterns:** Omit techniques that error or degrade quality on the target model family according to the loaded reference file(s), and explain the safer replacement in `Why`.
 - **Source grounding & provenance tags:** Ground every technique in the loaded reference file(s), tag each bullet in `Why` with `[Claude docs]`, `[Vendor]`, or `[General]`, and mark any undocumented runtime setting `unverified`.

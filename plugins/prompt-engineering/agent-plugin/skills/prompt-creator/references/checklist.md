@@ -4,6 +4,7 @@ Run every check below against your finished prompt deliverable before returning 
 
 ## A. Reference Grounding & Spec-First Gates
 
+- [ ] **Author-only boundary respected:** Deliverable authors a prompt that enables the target agent to perform the requested work and research; the prompt creator did not execute target tasks, pre-solve examples, or run unnecessary domain, codebase, or web research `[General]`.
 - [ ] **Target recorded first:** Exact model ID/family and deployment surface (`API`, `chat`, `agent`, `batch`, or `self-hosted`) are explicitly stated in `Target` `[General]`.
 - [ ] **Migration source recorded (when porting):** Source model is named so obsolete scaffolding is audited and pruned before adding new instructions `[Claude docs]` `[General]`.
 - [ ] **Matching reference files loaded before drafting:** Loaded the target model file first (since model-specific behavior overrides general defaults) plus only the relevant topic reference files `[Claude docs]` `[General]`.
