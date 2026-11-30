@@ -1,4 +1,4 @@
-import { callChatCompletions, resolveOpenAIConfig } from "./openai-client.mjs";
+import { callChatCompletions, resolveOpenAIConfigAsync } from "./openai-client.mjs";
 
 /**
  * Promptfoo custom grader provider for `llm-rubric` assertions, reusing the
@@ -16,7 +16,7 @@ export default class OpenAIGraderProvider {
   }
 
   async callApi(prompt) {
-    const { baseUrl, apiKey, model, timeoutMs } = resolveOpenAIConfig(this.config, {
+    const { baseUrl, apiKey, model, timeoutMs } = await resolveOpenAIConfigAsync(this.config, {
       modelEnvKey: "OPENAI_GRADER_MODEL",
     });
 

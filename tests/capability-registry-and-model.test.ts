@@ -36,7 +36,7 @@ describe("capability registry and NormalizedPlugin model", () => {
   it("normalizes dockhand-gitops and prompt-engineering into typed NormalizedPlugin models", () => {
     const dockhand = normalizePlugin(path.join(REPO_ROOT, "plugins/dockhand-gitops"), validators);
     expect(dockhand.name).toBe("dockhand-gitops");
-    expect(dockhand.version).toBe("1.0.2");
+    expect(dockhand.version).toBe("1.0.3");
     expect(dockhand.secrets.map((s) => s.name)).toEqual(["DOCKHAND_MCP_URL", "DOCKHAND_MCP_AUTH_TOKEN"]);
     expect(dockhand.components.some((c) => c.id === "dockhand-gitops:skill:dockhand-gitops")).toBe(true);
 

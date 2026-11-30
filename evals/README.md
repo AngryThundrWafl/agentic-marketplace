@@ -11,15 +11,15 @@ This directory contains a provider-agnostic Promptfoo evaluation suite for the s
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `OPENAI_MODEL` | Yes | Model ID exposed by your endpoint (e.g. `qwen3:32b`, `gpt-4.1`) |
-| `OPENAI_BASE_URL` | No | Base URL or `host:port` (`https://` and `/v1` are added if omitted; defaults to `https://api.openai.com/v1`) |
-| `OPENAI_API_KEY` | No | Bearer token (optional for local servers without auth) |
+| `OPENAI_MODEL` | No* | Model ID exposed by your endpoint (e.g. `qwen3:32b`, `gpt-4.1`); auto-discovered from `GET ${baseUrl}/models` when `OMLX_URL` or `OPENAI_BASE_URL` is set |
+| `OPENAI_BASE_URL` | No | Base URL or `host:port` (`https://` and `/v1` are added if omitted; defaults to `OMLX_URL` if set, otherwise `https://api.openai.com/v1`) |
+| `OPENAI_API_KEY` | No | Bearer token (falls back to `OMLX_API_KEY` when using `OMLX_URL`; optional for local servers without auth) |
 | `OPENAI_GRADER_MODEL` | No | Optional separate model ID for `llm-rubric` grading (defaults to `OPENAI_MODEL`) |
 | `OPENAI_TEMPERATURE` | No | Optional sampling temperature override |
-| `OPENAI_TIMEOUT_MS` | No | Request timeout in ms (default `120000`) |
-| `EVAL_MAX_TURNS` | No | Max tool-calling turns per case (default `8`) |
+| `OPENAI_TIMEOUT_MS` | No | Request timeout in ms (default `300000`) |
+| `EVAL_MAX_TURNS` | No | Max tool-calling turns per case (default `12`) |
 
-`evals/openai-client.mjs` also expands `${VAR}` placeholders from your existing shell environment, so a gitignored `evals/.env.local` (copied from [evals/.env.example](.env.example)) can reference existing env vars without writing secrets to disk.
+`evals/openai-client.mjs` also expands `${VAR}` placeholders from your existing shell environment, so a gitignored `evals/.env.local` (copied from [evals/.env.example](.env.example)) can reference existing env vars without writing secrets to disk. When `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` (and `config.*`) are unset, it automatically falls back to `OMLX_URL`, `OMLX_API_KEY` (when using `OMLX_URL`), and `OMLX_MODEL` if exported in your shell.
 
 ## Running Locally
 

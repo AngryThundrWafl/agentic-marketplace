@@ -3,7 +3,8 @@
  */
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
-const DEFAULT_TIMEOUT_MS = 120_000;
+const DEFAULT_TIMEOUT_MS = 300_000;
+const discoveredModelsByUrl = new Map();
 
 /**
  * Expand `${VAR}` placeholders from `process.env` when present.
@@ -38,9 +39,13 @@ export function normalizeBaseUrl(raw) {
  * @param {{ modelEnvKey?: string }} [options]
  */
 export function resolveOpenAIConfig(config = {}, options = {}) {
+  const usingOmlxFallback =
+    !config.apiBaseUrl && !process.env.OPENAI_BASE_URL && Boolean(process.env.OMLX_URL);
+
   const baseUrlRaw =
     (typeof config.apiBaseUrl === "string" && config.apiBaseUrl) ||
     process.env.OPENAI_BASE_URL ||
+    process.env.OMLX_URL ||
     DEFAULT_BASE_URL;
   const expandedBaseUrl = expandEnvVars(baseUrlRaw) || DEFAULT_BASE_URL;
   const baseUrl = normalizeBaseUrl(expandedBaseUrl);
@@ -48,6 +53,7 @@ export function resolveOpenAIConfig(config = {}, options = {}) {
   const apiKeyRaw =
     (typeof config.apiKey === "string" && config.apiKey) ||
     process.env.OPENAI_API_KEY ||
+    (usingOmlxFallback ? process.env.OMLX_API_KEY : "") ||
     "";
   const apiKey = expandEnvVars(apiKeyRaw);
 
@@ -55,14 +61,9 @@ export function resolveOpenAIConfig(config = {}, options = {}) {
     (typeof config.model === "string" && config.model) ||
     (options.modelEnvKey ? process.env[options.modelEnvKey] : undefined) ||
     process.env.OPENAI_MODEL ||
+    process.env.OMLX_MODEL ||
     "";
   const model = expandEnvVars(modelRaw).trim();
-
-  if (!model) {
-    throw new Error(
-      "Missing model: set OPENAI_MODEL (or config.model in promptfooconfig.yaml).",
-    );
-  }
 
   const timeoutMs = Number(process.env.OPENAI_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
   return {
@@ -70,6 +71,62 @@ export function resolveOpenAIConfig(config = {}, options = {}) {
     apiKey,
     model,
     timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS,
+  };
+}
+
+/**
+ * Resolve OpenAI-compatible connection settings, auto-discovering the first
+ * model from `GET ${baseUrl}/models` when `model` is unset and a custom
+ * endpoint (`OMLX_URL` or `OPENAI_BASE_URL` / `config.apiBaseUrl`) is active.
+ * @param {Record<string, unknown>} [config]
+ * @param {{ modelEnvKey?: string }} [options]
+ */
+export async function resolveOpenAIConfigAsync(config = {}, options = {}) {
+  const resolved = resolveOpenAIConfig(config, options);
+  if (resolved.model) {
+    return resolved;
+  }
+
+  const hasCustomEndpoint = Boolean(
+    config.apiBaseUrl || process.env.OPENAI_BASE_URL || process.env.OMLX_URL,
+  );
+  if (!hasCustomEndpoint) {
+    throw new Error(
+      "Missing model: set OPENAI_MODEL (or config.model in promptfooconfig.yaml).",
+    );
+  }
+
+  let discovered = discoveredModelsByUrl.get(resolved.baseUrl);
+  if (!discovered) {
+    discovered = (async () => {
+      const headers = {};
+      if (resolved.apiKey) {
+        headers.Authorization = `Bearer ${resolved.apiKey}`;
+      }
+      const res = await fetch(`${resolved.baseUrl}/models`, {
+        headers,
+        signal: AbortSignal.timeout(Math.min(resolved.timeoutMs, 30_000)),
+      });
+      if (!res.ok) {
+        throw new Error(
+          `Missing model and failed to discover from ${resolved.baseUrl}/models (${res.status}). Set OPENAI_MODEL explicitly.`,
+        );
+      }
+      const data = await res.json();
+      const firstId = data?.data?.[0]?.id;
+      if (typeof firstId !== "string" || !firstId.trim()) {
+        throw new Error(
+          `No models returned by ${resolved.baseUrl}/models. Set OPENAI_MODEL explicitly.`,
+        );
+      }
+      return firstId.trim();
+    })();
+    discoveredModelsByUrl.set(resolved.baseUrl, discovered);
+  }
+
+  return {
+    ...resolved,
+    model: await discovered,
   };
 }
 
