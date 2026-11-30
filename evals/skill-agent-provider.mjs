@@ -100,19 +100,48 @@ function buildDockhandToolDefs() {
   return [...readDefs, ...lifecycleDefs];
 }
 
+function readContainedFile(rootDir, relPath) {
+  const resolved = path.resolve(rootDir, relPath);
+  const rel = path.relative(rootDir, resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    return { error: `Path escapes directory: ${relPath}` };
+  }
+  if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+    return { content: fs.readFileSync(resolved, "utf8") };
+  }
+  return null;
+}
+
 function readContainedSkillFile(skillDir, relPath) {
   if (typeof relPath !== "string" || relPath.length === 0 || path.isAbsolute(relPath)) {
     return { error: `Invalid relative path: ${String(relPath)}` };
   }
-  const resolved = path.resolve(skillDir, relPath);
-  const rel = path.relative(skillDir, resolved);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) {
-    return { error: `Path escapes skill directory: ${relPath}` };
+  const direct = readContainedFile(skillDir, relPath);
+  if (direct) return direct;
+
+  // Fall back to plugin-root sharedReferences declared in meta.json
+  const skillName = path.basename(skillDir);
+  const pluginDir = path.resolve(skillDir, "../../..");
+  const metaPath = path.join(pluginDir, "meta.json");
+  if (fs.existsSync(metaPath)) {
+    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+    const normalizedRel = relPath.replace(/\\/g, "/");
+    for (const mapping of meta.sharedReferences ?? []) {
+      const prefix = `skills/${skillName}/`;
+      for (const target of mapping.targets ?? []) {
+        if (!target.startsWith(prefix)) continue;
+        const targetUnderSkill = `${target.slice(prefix.length)}/`;
+        if (normalizedRel.startsWith(targetUnderSkill)) {
+          const sharedRel = normalizedRel.slice(targetUnderSkill.length);
+          const sharedRoot = path.resolve(pluginDir, mapping.source);
+          const sharedRes = readContainedFile(sharedRoot, sharedRel);
+          if (sharedRes) return sharedRes;
+        }
+      }
+    }
   }
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-    return { error: `File not found: ${relPath}` };
-  }
-  return { content: fs.readFileSync(resolved, "utf8") };
+
+  return { error: `File not found: ${relPath}` };
 }
 
 /**

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { materializeSharedReferences } from "../build/emit/shared-references.ts";
 import { loadPluginValidators, validatePluginDir } from "../build/validate-plugins.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
@@ -100,5 +101,33 @@ describe("schemas and plugin validation", () => {
         testedRuntimeVersion: "0.0.0-unverified",
       }),
     ).toBe(true);
+  });
+
+  it("stores prompt-engineering reference pack once at plugin root and materializes identical copies", () => {
+    const pluginDir = path.join(REPO_ROOT, "plugins/prompt-engineering");
+    const sharedRefs = path.join(pluginDir, "references");
+    const promptPack = path.join(pluginDir, "agent-plugin/skills/prompt-creator/references/pack");
+    const skillPack = path.join(pluginDir, "agent-plugin/skills/skill-creator/references/pack");
+
+    expect(fs.existsSync(sharedRefs)).toBe(true);
+    expect(fs.existsSync(promptPack)).toBe(false);
+    expect(fs.existsSync(skillPack)).toBe(false);
+
+    const tmpSkills = fs.mkdtempSync(path.join(os.tmpdir(), "shared-refs-"));
+    tempDirs.push(tmpSkills);
+    materializeSharedReferences(pluginDir, tmpSkills);
+
+    const expectedFiles = fs.readdirSync(sharedRefs).sort();
+    expect(expectedFiles.length).toBeGreaterThan(0);
+
+    for (const skillName of ["prompt-creator", "skill-creator"]) {
+      const materialized = path.join(tmpSkills, skillName, "references/pack");
+      expect(fs.readdirSync(materialized).sort()).toEqual(expectedFiles);
+      for (const file of expectedFiles) {
+        expect(fs.readFileSync(path.join(materialized, file), "utf8")).toBe(
+          fs.readFileSync(path.join(sharedRefs, file), "utf8"),
+        );
+      }
+    }
   });
 });

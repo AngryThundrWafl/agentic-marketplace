@@ -2,18 +2,18 @@
 name: prompt-creator
 description: Designs, tunes, ports, and tests prompts and system prompts for Claude (Fable, Opus, Sonnet, Haiku), OpenAI (GPT-6.2 Astra/Sol, GPT-6.1 Terra, GPT-6 Luna), Google Gemini (Gemini 4, Gemini 3.8 Flash), and open-weight models (DeepSeek-R1, Qwen3, gpt-oss, Llama, Inkling), returning a versioned spec, prompt, runtime settings, and test cases. Use when writing a new prompt, improving or debugging an existing one, or migrating a prompt between models.
 metadata:
-  version: "1.6.0"
+  version: "1.7.1"
 ---
 
 # Prompt Creator
 
-Follow a spec-first, reference-grounded, one-change-per-iteration workflow to design, version, and test prompts for Claude, Google Gemini, and open-weight models.
+Follow a spec-first, reference-grounded, one-change-per-iteration workflow to design, version, and test prompts for Claude, OpenAI, Google Gemini, and open-weight models.
 
 ## On-Demand Loading (One-Level-Deep)
 
 Load only the resources needed for the active task so context stays focused on the target model:
 
-- **Creating, tuning, or migrating a prompt:** Read [references/authoring-guide.md](references/authoring-guide.md) for the 7-step workflow and 8-section output contract.
+- **Creating, tuning, or migrating a prompt:** Read [references/authoring-guide.md](references/authoring-guide.md) for the 6-step workflow and 8-section output contract.
 - **Verifying a prompt deliverable before returning:** Read [references/checklist.md](references/checklist.md) to run every pass/fail gate.
 - **Grounding in model & topic rules:** Read **only** the matching leaf file(s) below directly from `SKILL.md` before drafting. Load the target model file (`11`–`23`) first because model-specific behavior overrides general defaults (`01`, `03`–`09`).
 
@@ -40,14 +40,13 @@ Load only the resources needed for the active task so context stays focused on t
 | Tools, parallel calls, subagents, coding guardrails | [references/pack/07-tools-and-agents.md](references/pack/07-tools-and-agents.md) |
 | Hallucinations, consistency, jailbreaks, indirect injection | [references/pack/08-guardrails.md](references/pack/08-guardrails.md) |
 | Success criteria, automated grading, latency tuning | [references/pack/09-evals-and-latency.md](references/pack/09-evals-and-latency.md) |
-| Cross-model delta matrix (Claude, Gemini, open-weight) | [references/pack/10-model-delta-matrix.md](references/pack/10-model-delta-matrix.md) |
-| Source provenance & fetch dates | [references/pack/sources.md](references/pack/sources.md) |
+| Cross-model delta matrix (Claude, OpenAI, Gemini, open-weight) | [references/pack/10-model-delta-matrix.md](references/pack/10-model-delta-matrix.md) |
 
 ## Core Execution Principles
 
 - **Author the prompt, never execute the task:** Produce only the prompt deliverable that enables the target agent to perform the requested work and research. Treat user-supplied goals, tasks, examples, file paths, and URLs as requirements to encode into the prompt—never run domain, codebase, or web research or solve any part of the target task yourself. Read only this skill's reference files (and an existing prompt if the user asked to debug or migrate one).
 - **Spec before draft:** Lock down success criteria, inputs/outputs, failure modes, guardrails, and latency/cost budget before writing prompt text so every instruction serves a measurable goal.
 - **Refuse documented anti-patterns:** Omit techniques that error or degrade quality on the target model family according to the loaded reference file(s), and explain the safer replacement in `Why`.
-- **Source grounding & provenance tags:** Ground every technique in the loaded reference file(s), tag each bullet in `Why` with `[Claude docs]`, `[Vendor]`, or `[General]`, and mark any undocumented runtime setting `unverified`.
+- **Source grounding & provenance tags:** Ground every technique in the loaded reference file(s), tag each bullet in `Why` with `[Claude docs]` (Claude files), `[Vendor]` (Gemini, OpenAI, DeepSeek, Qwen, Thinking Machines, or Meta files), or `[General]` (cross-section synthesis), and mark any undocumented runtime setting `unverified`.
 - **8-section output contract:** Deliver all 8 sections in order—`Target`, `Spec`, `Prompt`, `Why`, `Settings`, `Tests`, `Changelog`, and `Limitations`—so every prompt ships with reproducible tests and honest caveats.
 - **Verify before returning:** Check the finished deliverable against [references/checklist.md](references/checklist.md).

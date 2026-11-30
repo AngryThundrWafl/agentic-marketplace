@@ -345,7 +345,10 @@ export function validatePluginDir(pluginDir: string, validators: PluginValidator
     });
   } else {
     try {
-      const metaJson = readJson(metaJsonPath) as { components?: Array<{ source?: string }> };
+      const metaJson = readJson(metaJsonPath) as {
+        components?: Array<{ source?: string }>;
+        sharedReferences?: Array<{ source?: string; targets?: string[] }>;
+      };
       if (!validators.meta(metaJson)) {
         for (const err of validators.meta.errors ?? []) {
           fatalIssues.push({
@@ -362,6 +365,48 @@ export function validatePluginDir(pluginDir: string, validators: PluginValidator
             message: `meta.json component source contains disallowed path traversal: ${comp.source}`,
             file: metaJsonPath,
           });
+        }
+      }
+      const resolvedPluginRoot = fs.realpathSync(pluginDir);
+      for (const ref of metaJson.sharedReferences ?? []) {
+        if (typeof ref.source === "string") {
+          if (isSuspiciousPathString(ref.source)) {
+            fatalIssues.push({
+              code: "META_SHARED_REF_PATH_ESCAPE",
+              message: `meta.json sharedReferences source contains disallowed path traversal: ${ref.source}`,
+              file: metaJsonPath,
+            });
+          } else {
+            const srcPath = path.join(pluginDir, ref.source);
+            if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isDirectory()) {
+              fatalIssues.push({
+                code: "META_SHARED_REF_MISSING",
+                message: `meta.json sharedReferences source directory does not exist: ${ref.source}`,
+                file: srcPath,
+              });
+            } else if (!isInsideRoot(fs.realpathSync(srcPath), resolvedPluginRoot)) {
+              fatalIssues.push({
+                code: "META_SHARED_REF_PATH_ESCAPE",
+                message: `meta.json sharedReferences source escapes plugin root: ${ref.source}`,
+                file: srcPath,
+              });
+            }
+          }
+        }
+        for (const target of ref.targets ?? []) {
+          if (isSuspiciousPathString(target)) {
+            fatalIssues.push({
+              code: "META_SHARED_REF_TARGET_ESCAPE",
+              message: `meta.json sharedReferences target contains disallowed path traversal: ${target}`,
+              file: metaJsonPath,
+            });
+          } else if (fs.existsSync(path.join(portableRoot, target))) {
+            fatalIssues.push({
+              code: "META_SHARED_REF_DUPLICATE",
+              message: `sharedReferences target already exists in agent-plugin/ (remove duplicate): ${target}`,
+              file: path.join(portableRoot, target),
+            });
+          }
         }
       }
     } catch (err) {
