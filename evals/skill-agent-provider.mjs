@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { callChatCompletions, resolveOpenAIConfig } from "./openai-client.mjs";
+import { callChatCompletions, resolveOpenAIConfigAsync } from "./openai-client.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -130,7 +130,7 @@ export default class SkillAgentProvider {
   }
 
   async callApi(prompt, context = {}) {
-    const { baseUrl, apiKey, model, timeoutMs } = resolveOpenAIConfig(this.config);
+    const { baseUrl, apiKey, model, timeoutMs } = await resolveOpenAIConfigAsync(this.config);
     const vars = context.vars || {};
     const pluginName = vars.plugin;
     const skillName = vars.skill;
@@ -154,7 +154,7 @@ export default class SkillAgentProvider {
       tools.push(...buildDockhandToolDefs());
     }
 
-    const maxTurns = Number(this.config.maxTurns ?? process.env.EVAL_MAX_TURNS ?? 8);
+    const maxTurns = Number(this.config.maxTurns ?? process.env.EVAL_MAX_TURNS ?? 12);
     const tempEnv = process.env.OPENAI_TEMPERATURE;
     const temperature =
       typeof this.config.temperature === "number"

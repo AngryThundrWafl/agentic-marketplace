@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2026-11-30)
+- Clarified in `SKILL.md` that urgent initial requests (such as "restart it immediately") require read-only inspection and explicit follow-up user confirmation before invoking container lifecycle tools.
+- Routed write, delete, exec, and stack-deploy requests in `SKILL.md` directly to `references/tools-and-guardrails.md` to verify excluded-tool boundaries.
+
 ## 1.0.2 (2026-11-26)
 - Read `DOCKHAND_MCP_URL` and `DOCKHAND_MCP_AUTH_TOKEN` from `process.env` in the Pi MCP extension and skip registration when `DOCKHAND_MCP_URL` is unset.
 - Updated emitted OpenCode v2 plugin `index.js` entrypoint to export `{ id, setup }`.

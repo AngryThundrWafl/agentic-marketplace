@@ -53,6 +53,9 @@ Add the `dockhand` server to `~/.copilot/mcp-config.json`:
 
 ## Changelog
 
+### 1.0.3 (2026-11-30)
+- Clarified in `SKILL.md` that urgent initial requests require read-only inspection and explicit follow-up user confirmation before calling container lifecycle tools, and routed write/delete/exec/stack-deploy requests directly to `references/tools-and-guardrails.md`.
+
 ### 1.0.2 (2026-11-26)
 - Read `DOCKHAND_MCP_URL` and `DOCKHAND_MCP_AUTH_TOKEN` from `process.env` in the Pi MCP extension and skip registration when `DOCKHAND_MCP_URL` is unset.
 - Updated emitted OpenCode v2 plugin `index.js` entrypoint to export `{ id, setup }`.

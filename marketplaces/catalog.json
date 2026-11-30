@@ -4,7 +4,7 @@
   "entries": [
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
       "adapterVersion": "0.1.0",
@@ -39,7 +39,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "adapterVersion": "0.1.0",
@@ -74,7 +74,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
       "adapterVersion": "0.1.0",
@@ -109,7 +109,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
       "adapterVersion": "0.1.0",
@@ -144,7 +144,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
       "adapterVersion": "0.1.0",

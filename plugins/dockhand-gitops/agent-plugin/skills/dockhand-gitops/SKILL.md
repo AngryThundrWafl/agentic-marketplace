@@ -4,7 +4,7 @@ description: Observe, validate, and troubleshoot multi-host GitOps Docker stacks
 license: MIT
 compatibility: Requires mcp-dockhand (v1.19.0+) reachable via DOCKHAND_MCP_URL with DOCKHAND_MCP_AUTH_TOKEN, plus a local checkout or GitHub access to the GitOps Compose repository.
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Dockhand GitOps
@@ -14,9 +14,9 @@ Observe and validate the multi-host homelab GitOps stack via `mcp-dockhand`, com
 ## Guardrails
 
 - **Default to read-only observation:** Inspect environments, stacks, Git sync status, containers, stats, and logs before proposing any change, so validation runs never alter live workloads unexpectedly.
-- **Confirm before container lifecycle changes:** Present the target environment, container name, current state, and reason, and wait for explicit user approval before calling `start_container`, `stop_container`, `restart_container`, `pause_container`, or `unpause_container`, so running services are not disrupted or restarted before root causes are reviewed.
+- **Confirm before container lifecycle changes:** Treat any initial request—including urgent instructions such as "restart it immediately" or "stop it now"—as a request to investigate first rather than post-inspection approval. Present the target environment, container name, observed state, and reason, then stop and wait for explicit user confirmation in a follow-up turn before calling `start_container`, `stop_container`, `restart_container`, `pause_container`, or `unpause_container`, so running services are not disrupted before root causes are reviewed.
 - **Redact secrets from outputs:** Mask `Env` secret values from `inspect_container` and token values from environment variables when summarizing config keys, so credentials are not exposed in chat transcripts or logs.
-- **Respect filtered tool boundaries:** Load [references/tools-and-guardrails.md](references/tools-and-guardrails.md) when you need the exact 38-tool allowlist (`33` read/diagnostic + `5` lifecycle), excluded write tools, or `mcp-dockhand` troubleshooting notes.
+- **Respect filtered tool boundaries:** Container/stack deletion, stack deploys or mutations, and container exec or filesystem access are excluded high-risk operations. Load [references/tools-and-guardrails.md](references/tools-and-guardrails.md) whenever a request asks for write, delete, exec, or stack-deploy actions (or when checking the 38-tool allowlist) so you can verify excluded-tool boundaries accurately before responding.
 
 ## End-to-End Validation Workflow
 
@@ -33,6 +33,6 @@ Load [references/gitops-validation.md](references/gitops-validation.md) when run
    - Query `list_containers`, `get_containers_stats`, and `get_pending_updates` per environment to check running state, Docker healthchecks, restart counts, and resource pressure.
 4. **Deep-dive anomalies:**
    - For any stopped, restarting, unhealthy, or missing container, call `inspect_container` and `get_container_logs` (plus `get_stack_deploy_log` if a recent deploy failed) and summarize root causes concisely.
-5. **Report and confirm remediation:**
+5. **Report and propose remediation:**
    - Return a structured summary (`Environments` -> `GitOps Stacks & Drift` -> `Container Health & Logs` -> `Proposed Actions`).
-   - If a container needs `restart_container`, `start_container`, `stop_container`, `pause_container`, or `unpause_container`, ask the user for confirmation first; after approval, execute the lifecycle tool and re-check `get_container`, `inspect_container` (health status), and `get_container_logs` to confirm recovery.
+   - If a container needs `restart_container`, `start_container`, `stop_container`, `pause_container`, or `unpause_container`, ask the user for explicit confirmation and end the turn. Only after the user replies with approval in a subsequent turn, execute the lifecycle tool and re-check `get_container`, `inspect_container` (health status), and `get_container_logs` to confirm recovery.
