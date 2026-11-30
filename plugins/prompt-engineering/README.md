@@ -8,7 +8,7 @@ A portable Agent Plugins v1.0.0 and Google Antigravity v1 package providing a se
 
 Every file under `references/pack/` is a self-contained, single-topic **leaf document** bundled with each skill and distilled from official Claude Platform documentation, Google Gemini API docs and DeepMind model cards, open-weight model cards/vendor guides, and the Agent Plugins / Agent Skills specifications (see `references/pack/sources.md` for exact URLs and fetch dates). Claims are tagged `[Claude docs]`, `[Vendor]`, or `[General]`, and gaps where sources are silent are marked `unverified`.
 
-See [`agent-plugin/skills/prompt-creator/references/pack/README.md`](agent-plugin/skills/prompt-creator/references/pack/README.md) for the human/maintainer catalog of all 23 files (`README.md`, `sources.md`, `01`, `03`–`22`).
+See [`agent-plugin/skills/prompt-creator/references/pack/README.md`](agent-plugin/skills/prompt-creator/references/pack/README.md) for the human/maintainer catalog of all 24 files (`README.md`, `sources.md`, `01`, `03`–`23`).
 
 ### Skills (`agent-plugin/skills/`)
 
@@ -36,6 +36,10 @@ Per the Agent Plugins v1.0.0 specification, skills are discovered from immediate
 - No `mcp.json` / `mcp_config.json` servers are included in this plugin.
 
 ## Changelog
+
+### 1.6.0 (2026-11-30)
+- Added OpenAI GPT-6 series leaf reference guide (`references/pack/23-openai-gpt.md` for `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`) grounded in OpenAI API documentation and system cards.
+- Updated `SKILL.md` routing tables, `10-model-delta-matrix.md`, `sources.md`, and `README.md`.
 
 ### 1.5.1 (2026-11-30)
 - Refined `prompt-creator` (`SKILL.md`, `references/authoring-guide.md`, and `references/checklist.md`) with an explicit author-only boundary so the prompt creator encodes user-supplied tasks, examples, and research steps into the target prompt instead of executing the target task or running domain/codebase/web research itself.
