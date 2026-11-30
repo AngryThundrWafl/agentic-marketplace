@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CapabilityRegistry } from "../../capabilities/registry.ts";
 import { writeContentManifest } from "../../emit/manifest.ts";
+import { materializeSharedReferences } from "../../emit/shared-references.ts";
 import type { NormalizedPlugin, TargetConfig } from "../../model/component.ts";
 import { generateCompatibilityReport, renderCompatibilityMarkdown } from "../../translate/compatibility.ts";
 import { buildTranslationPlan, type TranslationPlan } from "../../translate/plan.ts";
@@ -57,6 +58,7 @@ export class CopilotCliAdapter implements HarnessAdapter {
 
     const portableSrc = path.join(pluginDir, "agent-plugin");
     fs.cpSync(portableSrc, outputDir, { recursive: true });
+    materializeSharedReferences(pluginDir, path.join(outputDir, "skills"));
 
     const report = generateCompatibilityReport(plan);
     const compatibilityPath = path.join(outputDir, "compatibility.json");

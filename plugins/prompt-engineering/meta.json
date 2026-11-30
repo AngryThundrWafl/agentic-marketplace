@@ -62,5 +62,14 @@
     }
   ],
   "secrets": [],
-  "reviewedAlternatives": []
+  "reviewedAlternatives": [],
+  "sharedReferences": [
+    {
+      "source": "references",
+      "targets": [
+        "skills/prompt-creator/references/pack",
+        "skills/skill-creator/references/pack"
+      ]
+    }
+  ]
 }
