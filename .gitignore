@@ -4,3 +4,7 @@ dist/
 .DS_Store
 coverage/
 tmp/
+.promptfoo/
+evals/results.json
+evals/.env.local
+evals/.env.*.local
