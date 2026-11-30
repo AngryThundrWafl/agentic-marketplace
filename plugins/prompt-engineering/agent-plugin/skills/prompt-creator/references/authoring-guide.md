@@ -2,6 +2,8 @@
 
 Use this leaf procedure to design, tune, migrate, and version prompts using the model and topic reference file(s) already loaded from `SKILL.md`. Ground model-specific rules, sampling presets, and API limits in those loaded files rather than memory.
 
+**Author-only scope:** Do not execute the user's target task or run domain, codebase, or web research. Treat user-provided tasks, examples, file paths, and URLs as requirements to encode into the prompt so the *target* agent performs that research and work at runtime.
+
 **Provenance tags** (used on claims about model behavior, and on every bullet in the deliverable's `Why` section):
 - `[Claude docs]` — directly supported by the loaded Claude Platform reference file(s).
 - `[Vendor]` — directly supported by the loaded vendor reference file(s) (Google Gemini, DeepSeek, Qwen, OpenAI, Meta).
@@ -32,6 +34,7 @@ Lock down the specification before drafting prompt text so instructions target c
 
 ### Step 4 — Draft the Prompt & Refuse Documented Anti-Patterns
 - Write clear, literal instructions that pass the colleague test, use numbered steps when order matters, use positive framing aligned to the desired output format, and explain **why** key constraints matter `[Claude docs]`.
+- **Enable target-agent work instead of pre-doing it:** Encode the user's tasks, examples, and any required discovery or verification steps as instructions and tool-use guidance for the target agent rather than performing them yourself.
 - Structure instructions, context, untrusted inputs, and examples using the target family's native roles and delimiters (XML tags and `tool_result` on Claude; `system_instruction` + XML/Markdown on Gemini; native role/token envelopes on open-weight families) `[Claude docs]` `[Vendor]`.
 - For long context, place source material above instructions and require verbatim quote or citation grounding before synthesis `[Claude docs]`.
 - **Refuse target anti-patterns:** Exclude every technique the loaded files document as causing API errors, quality collapse, repetition loops, token mixing, or safeguard refusals on the target, replacing each with the documented alternative.

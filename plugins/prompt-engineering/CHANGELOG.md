@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 (2026-11-30)
+- Refined `prompt-creator` (`SKILL.md`, `references/authoring-guide.md`, and `references/checklist.md`) with an explicit author-only boundary so the prompt creator encodes user-supplied tasks, examples, and research steps into the target prompt instead of executing the target task or running domain/codebase/web research itself.
+
 ## 1.5.0 (2026-11-26)
 - Added Thinking Machines Lab Inkling 2 Mini leaf reference guide (`22-inkling.md`) covering `thinkingmachines/Inkling-2-Mini` and `mlx-community/Inkling-2-Mini-oQ4e-mtp`, and updated `SKILL.md` routing tables, `10-model-delta-matrix.md`, `sources.md`, and `README.md`.
 
