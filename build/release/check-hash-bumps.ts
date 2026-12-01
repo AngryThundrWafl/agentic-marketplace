@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import type { ContentHashManifest } from "../emit/manifest.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,7 +24,13 @@ function collectManifests(rootDir: string): Map<string, ContentHashManifest> {
       if (!targetEntry.isDirectory()) continue;
       const manifestPath = path.join(pluginDir, targetEntry.name, "manifest.json");
       if (!fs.existsSync(manifestPath)) continue;
-      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ContentHashManifest;
+      let manifest: ContentHashManifest;
+      try {
+        manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ContentHashManifest;
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new Error(`Malformed manifest JSON at ${manifestPath}: ${reason}`);
+      }
       result.set(`${manifest.plugin}/${manifest.target}`, manifest);
     }
   }
@@ -62,20 +69,18 @@ export function detectUnbumpedOutputChanges(
 }
 
 function main(): void {
-  const args = process.argv.slice(2);
-  let currentDir = path.join(REPO_ROOT, "dist");
-  let baselineDir: string | undefined;
+  const rawArgs = process.argv.slice(2);
+  const { values } = parseArgs({
+    args: rawArgs[0] === "--" ? rawArgs.slice(1) : rawArgs,
+    options: {
+      current: { type: "string" },
+      baseline: { type: "string" },
+    },
+    strict: true,
+  });
 
-  for (let i = 0; i < args.length; i += 1) {
-    const next = args[i + 1];
-    if (args[i] === "--current" && next) {
-      currentDir = path.resolve(next);
-      i += 1;
-    } else if (args[i] === "--baseline" && next) {
-      baselineDir = path.resolve(next);
-      i += 1;
-    }
-  }
+  const currentDir = values.current ? path.resolve(values.current) : path.join(REPO_ROOT, "dist");
+  const baselineDir = values.baseline ? path.resolve(values.baseline) : undefined;
 
   if (!baselineDir || !fs.existsSync(baselineDir)) {
     console.log("No baseline dist directory provided or present; skipping mechanical hash-bump comparison.");

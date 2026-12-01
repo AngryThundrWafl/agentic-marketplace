@@ -1,19 +1,20 @@
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadPluginValidators, validatePluginDir } from "../build/validate-plugins.ts";
+import { validatePluginDir } from "../build/validate-plugins.ts";
+import {
+  createIsolatedCliEnv,
+  createTempDirTracker,
+  getTestValidators,
+  readPluginVersion,
+  REPO_ROOT,
+} from "./helpers/test-utils.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const validators = loadPluginValidators(REPO_ROOT);
-
-const tempDirs: string[] = [];
+const validators = getTestValidators();
+const temp = createTempDirTracker();
 
 afterEach(() => {
-  for (const dir of tempDirs.splice(0)) {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  temp.cleanup();
 });
 
 describe("migrated portable plugins", () => {
@@ -30,10 +31,7 @@ describe("migrated portable plugins", () => {
   });
 
   it("installs and lists both portable agent-plugin packages in GitHub Copilot CLI", () => {
-    const isolatedHome = fs.mkdtempSync(path.join(os.tmpdir(), "copilot-phase1-"));
-    tempDirs.push(isolatedHome);
-
-    const env = { ...process.env, HOME: isolatedHome };
+    const env = createIsolatedCliEnv(temp.makeTempDir("copilot-phase1-"));
     const dockhandOut = execFileSync(
       "copilot",
       ["plugin", "install", path.join(REPO_ROOT, "plugins/dockhand-gitops/agent-plugin")],
@@ -49,7 +47,7 @@ describe("migrated portable plugins", () => {
     expect(promptOut).toContain('Plugin "prompt-engineering" installed successfully. Installed 2 skills.');
 
     const listOut = execFileSync("copilot", ["plugin", "list"], { env, encoding: "utf8" });
-    expect(listOut).toContain("dockhand-gitops (v1.0.3)");
-    expect(listOut).toContain("prompt-engineering (v1.8.0)");
+    expect(listOut).toContain(`dockhand-gitops (v${readPluginVersion("dockhand-gitops")})`);
+    expect(listOut).toContain(`prompt-engineering (v${readPluginVersion("prompt-engineering")})`);
   }, 30_000);
 });

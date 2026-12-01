@@ -1,8 +1,6 @@
 name: Publish npm Packages
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       plugin:
@@ -29,27 +27,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+      - uses: ./.github/actions/setup-repo
         with:
-          version: 12.23.0
-      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
-        with:
-          node-version: "24"
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - name: Install harness CLIs for behavioral tests
-        run: npm install -g @github/copilot opencode-ai @earendil-works/pi-coding-agent
+          install-harness-clis: "true"
       - run: pnpm release-gate
       - name: Stage packages for npm publish via Trusted Publishing (OIDC)
+        env:
+          INPUT_PLUGIN: ${{ inputs.plugin }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           ARGS=(--skip-published)
-          if [ -n "${{ inputs.plugin }}" ]; then
-            ARGS+=(--plugin "${{ inputs.plugin }}")
+          if [ -n "$INPUT_PLUGIN" ]; then
+            ARGS+=(--plugin "$INPUT_PLUGIN")
           fi
-          if [ -n "${{ inputs.tag }}" ]; then
-            ARGS+=(--tag "${{ inputs.tag }}")
+          if [ -n "$INPUT_TAG" ]; then
+            ARGS+=(--tag "$INPUT_TAG")
           fi
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
           fi
           pnpm publish:npm -- "${ARGS[@]}"

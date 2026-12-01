@@ -125,7 +125,12 @@ export function buildTranslationPlan(
     securityWarnings.push(`Plugin requires external secrets/config: ${names}`);
   }
 
-  if (target.id === "anthropic.claude-code.cli" && plugin.components.some((c) => c.type === "mcp-server" || c.source.endsWith(".mcp.json"))) {
+  const isClaudeCodeHarness =
+    harness !== undefined &&
+    harness.vendor.toLowerCase() === "anthropic" &&
+    harness.product.toLowerCase().replace(/[\s_-]+/g, "-") === "claude-code";
+
+  if (isClaudeCodeHarness && plugin.components.some((c) => c.type === "mcp-server" || c.source.endsWith(".mcp.json"))) {
     securityWarnings.push("Claude Code MCP servers and hooks execute outside the sandbox.");
   }
 

@@ -9,23 +9,23 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 
 | Reference File(s) | Exact Source URL | Fetched | Notes / Redirects |
 | --- | --- | --- | --- |
-| `01` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview` | `2026-11-24` | Canonical overview page. |
-| `01`, `05`, `06`, `07`, `11`–`14` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices` | `2026-11-24` | Canonical target for all 5 redirected core pages below. |
-| `01` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/be-clear-and-direct` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
-| `01` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/use-xml-tags` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
-| `01` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
-| `06` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/chain-of-thought` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
-| `06` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/extended-thinking-tips` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
-| `05` | `https://platform.claude.com/docs/en/build-with-claude/structured-outputs` | `2026-11-24` | JSON schemas, `strict: true`, SDK helpers, limits. |
-| `06` | `https://platform.claude.com/docs/en/build-with-claude/thinking` | `2026-11-24` | Adaptive/manual thinking, `display`, prefix checks. |
-| `06` | `https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost` | `2026-11-24` | Steering order, cost & caching interactions. |
-| `06` | `https://platform.claude.com/docs/en/build-with-claude/effort` | `2026-11-24` | `output_config.effort` levels and per-model matrix. |
-| `08` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations` | `2026-11-24` | Grounding, quotes, uncertainty, best-of-N. |
-| `08` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency` | `2026-11-24` | Structured outputs, examples, KB retrieval, character. |
-| `08` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks` | `2026-11-24` | Direct/indirect injection, `tool_result`, Haiku screen. |
-| `08` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-prompt-leak` | `2026-11-24` | Post-processing, secret omission, conditional use. |
-| `09` | `https://platform.claude.com/docs/en/test-and-evaluate/develop-tests` | `2026-11-24` | Criteria, eval design, metric pairings, graders. |
-| `09` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency` | `2026-11-24` | TTFT vs. baseline latency, `haiku-5-5`, streaming. |
+| `claude/core.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview` | `2026-11-24` | Canonical overview page. |
+| `claude/core.md`, `shared/output-and-formatting.md`, `shared/thinking-and-effort.md`, `shared/tools-and-agents.md`, `claude/fable-5-2.md`, `claude/opus-5-5.md`, `claude/sonnet-5-5.md`, `claude/haiku-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices` | `2026-11-24` | Canonical target for all 5 redirected core pages below. |
+| `claude/core.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/be-clear-and-direct` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
+| `claude/core.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/use-xml-tags` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
+| `claude/core.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
+| `shared/thinking-and-effort.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/chain-of-thought` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
+| `shared/thinking-and-effort.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/extended-thinking-tips` | `2026-11-24` | **Redirects** to `claude-prompting-best-practices`. |
+| `shared/output-and-formatting.md` | `https://platform.claude.com/docs/en/build-with-claude/structured-outputs` | `2026-11-24` | JSON schemas, `strict: true`, SDK helpers, limits. |
+| `shared/thinking-and-effort.md` | `https://platform.claude.com/docs/en/build-with-claude/thinking` | `2026-11-24` | Adaptive/manual thinking, `display`, prefix checks. |
+| `shared/thinking-and-effort.md` | `https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost` | `2026-11-24` | Steering order, cost & caching interactions. |
+| `shared/thinking-and-effort.md` | `https://platform.claude.com/docs/en/build-with-claude/effort` | `2026-11-24` | `output_config.effort` levels and per-model matrix. |
+| `shared/guardrails.md` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations` | `2026-11-24` | Grounding, quotes, uncertainty, best-of-N. |
+| `shared/guardrails.md` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency` | `2026-11-24` | Structured outputs, examples, KB retrieval, character. |
+| `shared/guardrails.md` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks` | `2026-11-24` | Direct/indirect injection, `tool_result`, Haiku screen. |
+| `shared/guardrails.md` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-prompt-leak` | `2026-11-24` | Post-processing, secret omission, conditional use. |
+| `shared/evals-and-latency.md` | `https://platform.claude.com/docs/en/test-and-evaluate/develop-tests` | `2026-11-24` | Criteria, eval design, metric pairings, graders. |
+| `shared/evals-and-latency.md` | `https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency` | `2026-11-24` | TTFT vs. baseline latency, `haiku-5-5`, streaming. |
 
 ## 2. Claude Model-Specific Prompting Pages (`[Claude docs]`)
 
@@ -43,7 +43,7 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 
 *(Cross-referenced cookbook URL cited in source docs: `https://platform.claude.com/cookbook/multimodal-crop-tool` — not separately fetched.)* `[Claude docs]`
 
-## 3. Open-Weight Model Cards & Format Docs (`16`–`19`, `22`, `[Vendor]`)
+## 3. Open-Weight Model Cards & Format Docs (`open-weight/*`, `[Vendor]`)
 
 | Reference File | Model / Spec | Exact URL | URL Provenance (`embedded` vs. `derived`) | Fetched |
 | --- | --- | --- | --- | --- |

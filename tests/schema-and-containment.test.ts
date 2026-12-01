@@ -1,20 +1,16 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { materializeSharedReferences } from "../build/emit/shared-references.ts";
-import { loadPluginValidators, validatePluginDir } from "../build/validate-plugins.ts";
+import { validatePluginDir } from "../build/validate-plugins.ts";
+import { createTempDirTracker, getTestValidators, REPO_ROOT } from "./helpers/test-utils.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const FIXTURES = path.join(REPO_ROOT, "tests/fixtures/validation");
-const validators = loadPluginValidators(REPO_ROOT);
-
-const tempDirs: string[] = [];
+const validators = getTestValidators();
+const temp = createTempDirTracker();
 
 afterEach(() => {
-  for (const dir of tempDirs.splice(0)) {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  temp.cleanup();
 });
 
 describe("schemas and plugin validation", () => {
@@ -56,12 +52,11 @@ describe("schemas and plugin validation", () => {
   });
 
   it("rejects symlink escaping the package root via realpathSync", () => {
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "phase0-outside-"));
+    const outsideDir = temp.makeTempDir("phase0-outside-");
     const outsideFile = path.join(outsideDir, "secret.txt");
     fs.writeFileSync(outsideFile, "secret");
 
-    const pluginDir = fs.mkdtempSync(path.join(os.tmpdir(), "phase0-plugin-"));
-    tempDirs.push(outsideDir, pluginDir);
+    const pluginDir = temp.makeTempDir("phase0-plugin-");
 
     fs.cpSync(path.join(FIXTURES, "valid-minimal"), pluginDir, { recursive: true });
     fs.symlinkSync(outsideFile, path.join(pluginDir, "agent-plugin/skills/escape-link"));
@@ -113,8 +108,7 @@ describe("schemas and plugin validation", () => {
     expect(fs.existsSync(promptPack)).toBe(false);
     expect(fs.existsSync(skillPack)).toBe(false);
 
-    const tmpSkills = fs.mkdtempSync(path.join(os.tmpdir(), "shared-refs-"));
-    tempDirs.push(tmpSkills);
+    const tmpSkills = temp.makeTempDir("shared-refs-");
     materializeSharedReferences(pluginDir, tmpSkills);
 
     const listFilesRecursive = (dir: string, prefix = ""): string[] => {

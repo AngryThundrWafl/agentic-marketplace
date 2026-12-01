@@ -1,0 +1,47 @@
+name: Setup Repository
+description: Install pnpm, Node.js 24, workspace dependencies, and optionally pinned harness CLIs.
+
+inputs:
+  install-harness-clis:
+    description: "Install pinned harness CLIs (@github/copilot, opencode-ai, @earendil-works/pi-coding-agent) for behavioral tests"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+      with:
+        version: 12.23.0
+
+    - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+      with:
+        node-version: "24"
+        cache: "pnpm"
+
+    - name: Install workspace dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Cache harness CLIs
+      if: inputs.install-harness-clis == 'true'
+      id: harness-cli-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.harness-clis
+        key: harness-clis-${{ runner.os }}-${{ runner.arch }}-node24-copilot-1.0.116-opencode-2.4.2-pi-1.6.1
+
+    - name: Install pinned harness CLIs for behavioral tests
+      if: inputs.install-harness-clis == 'true' && steps.harness-cli-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.harness-clis"
+        npm install -g --prefix "$HOME/.harness-clis" --no-audit --no-fund \
+          @github/copilot@1.0.116 \
+          opencode-ai@2.4.2 \
+          @earendil-works/pi-coding-agent@1.6.1
+
+    - name: Add harness CLIs bin to PATH
+      if: inputs.install-harness-clis == 'true'
+      shell: bash
+      run: echo "$HOME/.harness-clis/bin" >> "$GITHUB_PATH"

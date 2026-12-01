@@ -43,7 +43,7 @@ Invoke independent read/search calls in parallel; keep dependent steps sequentia
 Make only requested changes (no unrequested refactors, docstrings on untouched code, or speculative helpers).
 Ask before destructive, hard-to-reverse, or externally visible actions. Clean up temporary scratchpad files when done.
 
-[Insert target model verification gate from 11–15]
+[Insert target model verification gate from target Claude model card: claude/fable-5-2.md, opus-5-5.md, sonnet-5-5.md, or haiku-5-5.md]
 ```
 
 - Add Fable 5.2 code-ownership wording only when refactoring/consolidation is wanted, and add Sonnet 5.5 review-cap wording at `xhigh`/`max` when avoiding extra reviewer subagents. `[Claude docs]` `[General]`

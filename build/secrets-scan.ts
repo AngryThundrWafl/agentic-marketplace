@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ValidationIssue } from "./validate-plugins.ts";
+import type { ValidationIssue } from "./validation/common.ts";
 
 interface SecretRule {
   name: string;
@@ -34,6 +34,8 @@ const SECRET_RULES: SecretRule[] = [
   },
 ];
 
+const ANY_SECRET_RE = new RegExp(SECRET_RULES.map((rule) => `(?:${rule.pattern.source})`).join("|"));
+
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist"]);
 const BINARY_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff", ".woff2", ".zip", ".tar", ".gz"]);
 
@@ -53,6 +55,7 @@ export function scanDirectoryForSecrets(rootDir: string): ValidationIssue[] {
       if (BINARY_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) continue;
 
       const content = fs.readFileSync(fullPath, "utf8");
+      if (!ANY_SECRET_RE.test(content)) continue;
       const lines = content.split(/\r?\n/);
       for (let idx = 0; idx < lines.length; idx++) {
         const line = lines[idx] ?? "";

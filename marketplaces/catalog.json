@@ -4,42 +4,7 @@
   "entries": [
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.3",
-      "target": "github.copilot.cli",
-      "packageFormat": "agent-plugins-1.0",
-      "adapterVersion": "0.1.0",
-      "emitted": [
-        {
-          "id": "dockhand-gitops:skill:dockhand-gitops",
-          "status": "exact"
-        }
-      ],
-      "omitted": [
-        {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
-          "optional": true
-        }
-      ]
-    },
-    {
-      "plugin": "dockhand-gitops",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "adapterVersion": "0.1.0",
@@ -74,7 +39,77 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.3",
+      "version": "1.0.4",
+      "target": "earendil.pi.package",
+      "packageFormat": "pi-package",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "dockhand-gitops:skill:dockhand-gitops",
+          "status": "exact"
+        },
+        {
+          "id": "dockhand-gitops:native-override:pi-mcp",
+          "status": "exact"
+        }
+      ],
+      "omitted": [
+        {
+          "id": "dockhand-gitops:native-override:antigravity-plugin",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:antigravity-mcp",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:claude-mcp",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:opencode-mcp",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "plugin": "dockhand-gitops",
+      "version": "1.0.4",
+      "target": "github.copilot.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "dockhand-gitops:skill:dockhand-gitops",
+          "status": "exact"
+        }
+      ],
+      "omitted": [
+        {
+          "id": "dockhand-gitops:native-override:antigravity-plugin",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:antigravity-mcp",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:claude-mcp",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:opencode-mcp",
+          "optional": true
+        },
+        {
+          "id": "dockhand-gitops:native-override:pi-mcp",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "plugin": "dockhand-gitops",
+      "version": "1.0.4",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
       "adapterVersion": "0.1.0",
@@ -109,7 +144,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
       "adapterVersion": "0.1.0",
@@ -143,66 +178,8 @@
       ]
     },
     {
-      "plugin": "dockhand-gitops",
-      "version": "1.0.3",
-      "target": "earendil.pi.package",
-      "packageFormat": "pi-package",
-      "adapterVersion": "0.1.0",
-      "emitted": [
-        {
-          "id": "dockhand-gitops:skill:dockhand-gitops",
-          "status": "exact"
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
-          "status": "exact"
-        }
-      ],
-      "omitted": [
-        {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        }
-      ]
-    },
-    {
       "plugin": "prompt-engineering",
-      "version": "1.8.0",
-      "target": "github.copilot.cli",
-      "packageFormat": "agent-plugins-1.0",
-      "adapterVersion": "0.1.0",
-      "emitted": [
-        {
-          "id": "prompt-engineering:skill:prompt-creator",
-          "status": "exact"
-        },
-        {
-          "id": "prompt-engineering:skill:skill-creator",
-          "status": "exact"
-        }
-      ],
-      "omitted": [
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
-        }
-      ]
-    },
-    {
-      "plugin": "prompt-engineering",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "adapterVersion": "0.1.0",
@@ -225,7 +202,53 @@
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.8.0",
+      "version": "1.8.1",
+      "target": "earendil.pi.package",
+      "packageFormat": "pi-package",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "prompt-engineering:skill:prompt-creator",
+          "status": "exact"
+        },
+        {
+          "id": "prompt-engineering:skill:skill-creator",
+          "status": "exact"
+        }
+      ],
+      "omitted": [
+        {
+          "id": "prompt-engineering:native-override:antigravity-plugin",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "plugin": "prompt-engineering",
+      "version": "1.8.1",
+      "target": "github.copilot.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "prompt-engineering:skill:prompt-creator",
+          "status": "exact"
+        },
+        {
+          "id": "prompt-engineering:skill:skill-creator",
+          "status": "exact"
+        }
+      ],
+      "omitted": [
+        {
+          "id": "prompt-engineering:native-override:antigravity-plugin",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "plugin": "prompt-engineering",
+      "version": "1.8.1",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
       "adapterVersion": "0.1.0",
@@ -247,32 +270,9 @@
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
-      "adapterVersion": "0.1.0",
-      "emitted": [
-        {
-          "id": "prompt-engineering:skill:prompt-creator",
-          "status": "exact"
-        },
-        {
-          "id": "prompt-engineering:skill:skill-creator",
-          "status": "exact"
-        }
-      ],
-      "omitted": [
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
-        }
-      ]
-    },
-    {
-      "plugin": "prompt-engineering",
-      "version": "1.8.0",
-      "target": "earendil.pi.package",
-      "packageFormat": "pi-package",
       "adapterVersion": "0.1.0",
       "emitted": [
         {

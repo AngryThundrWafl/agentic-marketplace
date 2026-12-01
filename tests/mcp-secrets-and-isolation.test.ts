@@ -1,18 +1,16 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadPluginValidators, validatePluginDir } from "../build/validate-plugins.ts";
+import { normalizePlugin } from "../build/model/normalize.ts";
+import { validateMcpFile } from "../build/validate-mcp.ts";
+import { validatePluginDir } from "../build/validate-plugins.ts";
+import { createTempDirTracker, getTestValidators } from "./helpers/test-utils.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const validators = loadPluginValidators(REPO_ROOT);
-
-const tempDirs: string[] = [];
+const validators = getTestValidators();
+const temp = createTempDirTracker();
 
 afterEach(() => {
-  for (const dir of tempDirs.splice(0)) {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  temp.cleanup();
 });
 
 function createTempPlugin(
@@ -21,10 +19,10 @@ function createTempPlugin(
     mcpJson?: Record<string, unknown>;
     skills?: Record<string, string>;
     extraFile?: { relPath: string; content: string };
+    extraComponents?: Array<Record<string, unknown>>;
   },
 ): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `phase2-${name}-`));
-  tempDirs.push(dir);
+  const dir = temp.makeTempDir(`phase2-${name}-`);
 
   fs.mkdirSync(path.join(dir, "agent-plugin/skills"), { recursive: true });
   fs.writeFileSync(
@@ -46,6 +44,7 @@ function createTempPlugin(
           optional: false,
           translations: { "github.copilot.cli": "exact" },
         },
+        ...(opts.extraComponents ?? []),
       ],
     }),
   );
@@ -181,5 +180,79 @@ describe("MCP validation, secrets scan, and per-component isolation", () => {
     expect(badSkill?.ok).toBe(false);
     expect(goodMcp?.ok).toBe(true);
     expect(badMcp?.ok).toBe(false);
+  });
+
+  it("rejects ${PLUGIN_ROOT}/... symlink escapes for stdio command and cwd in validateMcpFile", () => {
+    const outsideDir = temp.makeTempDir("mcp-outside-");
+    const outsideBin = path.join(outsideDir, "runner.sh");
+    fs.writeFileSync(outsideBin, "#!/bin/sh\necho hi\n");
+
+    const dir = createTempPlugin("mcp-symlink-escape", {
+      mcpJson: {
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          "cmd-escape": {
+            type: "stdio",
+            command: "${PLUGIN_ROOT}/bin/runner.sh",
+          },
+          "cwd-escape": {
+            type: "stdio",
+            command: "node",
+            args: ["server.js"],
+            cwd: "${PLUGIN_ROOT}/work",
+          },
+        },
+      },
+    });
+
+    const portableRoot = path.join(dir, "agent-plugin");
+    fs.mkdirSync(path.join(portableRoot, "bin"), { recursive: true });
+    fs.symlinkSync(outsideBin, path.join(portableRoot, "bin/runner.sh"));
+    fs.symlinkSync(outsideDir, path.join(portableRoot, "work"));
+
+    const res = validateMcpFile(
+      "mcp-symlink-escape",
+      path.join(portableRoot, "mcp.json"),
+      portableRoot,
+      validators.mcp,
+    );
+    const cmdServer = res.serverResults.find((s) => s.componentId === "mcp-symlink-escape:mcp-server:cmd-escape");
+    const cwdServer = res.serverResults.find((s) => s.componentId === "mcp-symlink-escape:mcp-server:cwd-escape");
+
+    expect(cmdServer?.ok).toBe(false);
+    expect(cmdServer?.issues.some((i) => i.code === "MCP_PATH_ESCAPE")).toBe(true);
+    expect(cwdServer?.ok).toBe(false);
+    expect(cwdServer?.issues.some((i) => i.code === "MCP_PATH_ESCAPE")).toBe(true);
+  });
+
+  it("reads actual stdio transport from mcp.json during normalizePlugin", () => {
+    const dir = createTempPlugin("mcp-stdio-norm", {
+      mcpJson: {
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          "local-runner": {
+            type: "stdio",
+            command: "node",
+            args: ["server.js"],
+          },
+        },
+      },
+      extraComponents: [
+        {
+          id: "mcp-stdio-norm:mcp-server:local-runner",
+          source: "agent-plugin/mcp.json",
+          optional: false,
+          translations: { "github.copilot.cli": "exact" },
+        },
+      ],
+    });
+
+    const normalized = normalizePlugin(dir, validators);
+    const mcpComp = normalized.components.find((c) => c.id === "mcp-stdio-norm:mcp-server:local-runner");
+    expect(mcpComp?.metadata).toEqual({
+      kind: "mcp-server",
+      serverName: "local-runner",
+      transport: "stdio",
+    });
   });
 });

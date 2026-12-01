@@ -209,6 +209,7 @@ export default class SkillAgentProvider {
     const filesRead = [];
     const totalUsage = { prompt: 0, completion: 0, total: 0 };
     let finalOutput = "";
+    let completed = false;
     let turns = 0;
 
     for (let turn = 0; turn < maxTurns; turn += 1) {
@@ -232,6 +233,7 @@ export default class SkillAgentProvider {
 
       if (pendingCalls.length === 0) {
         finalOutput = typeof message.content === "string" ? message.content : "";
+        completed = true;
         break;
       }
 
@@ -267,15 +269,33 @@ export default class SkillAgentProvider {
       }
     }
 
+    const metadata = {
+      model,
+      turns,
+      toolCalls,
+      filesRead,
+    };
+
+    if (!completed) {
+      return {
+        error: `Agent exhausted maxTurns (${maxTurns}) without producing a final assistant response.`,
+        tokenUsage: totalUsage,
+        metadata,
+      };
+    }
+
+    if (!finalOutput.trim()) {
+      return {
+        error: "Model ended without tool calls and returned an empty assistant response.",
+        tokenUsage: totalUsage,
+        metadata,
+      };
+    }
+
     return {
       output: finalOutput,
       tokenUsage: totalUsage,
-      metadata: {
-        model,
-        turns,
-        toolCalls,
-        filesRead,
-      },
+      metadata,
     };
   }
 }

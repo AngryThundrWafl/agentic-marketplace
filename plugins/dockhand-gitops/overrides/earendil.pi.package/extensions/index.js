@@ -1,3 +1,5 @@
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
 /**
  * Pi coding agent extension registering the dockhand MCP server from environment variables.
  *
@@ -5,20 +7,30 @@
  */
 export default function dockhandGitopsExtension(pi) {
   const url = process.env.DOCKHAND_MCP_URL?.trim();
-  if (!url) {
+  const token = process.env.DOCKHAND_MCP_AUTH_TOKEN?.trim();
+  if (!url || !token) {
     return;
   }
 
-  const token = process.env.DOCKHAND_MCP_AUTH_TOKEN?.trim();
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return;
+  }
+
+  const isHttps = parsedUrl.protocol === "https:";
+  const isLoopbackHttp =
+    parsedUrl.protocol === "http:" && LOOPBACK_HOSTS.has(parsedUrl.hostname.toLowerCase());
+  if (!isHttps && !isLoopbackHttp) {
+    return;
+  }
+
   pi.registerMcpServer("dockhand", {
     url,
-    ...(token
-      ? {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      : {}),
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
     exposure: "direct",
     description: "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand.",
   });

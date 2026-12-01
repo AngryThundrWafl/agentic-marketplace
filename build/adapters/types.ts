@@ -1,5 +1,7 @@
 import type { CapabilityRegistry } from "../capabilities/registry.ts";
+import type { ContentHashManifest } from "../emit/manifest.ts";
 import type { NormalizedPlugin, TargetConfig } from "../model/component.ts";
+import type { CompatibilityReport } from "../translate/compatibility.ts";
 import type { TranslationPlan } from "../translate/plan.ts";
 
 export interface EmissionResult {
@@ -8,6 +10,8 @@ export interface EmissionResult {
   filesWritten: string[];
   manifestPath: string;
   compatibilityPath: string;
+  manifest: ContentHashManifest;
+  report: CompatibilityReport;
 }
 
 export interface VerificationResult {

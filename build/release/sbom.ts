@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { hashDirectory, type ContentHashManifest } from "../emit/manifest.ts";
+import { sha256File, type ContentHashManifest } from "../emit/manifest.ts";
 
 export interface CycloneDxBom {
   bomFormat: "CycloneDX";
@@ -55,10 +55,17 @@ export function writeReleaseBundle(
   lockfileHash: string,
 ): { bomPath: string; checksumsPath: string; provenancePath: string } {
   const bomPath = generateCycloneDxSbom(outputDir, manifest);
-  const allHashes = hashDirectory(outputDir, new Set(["SHA256SUMS", "provenance.json"]));
-  const checksumLines = Object.entries(allHashes)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([file, hash]) => `${hash}  ${file}`);
+  const unsortedHashes: Record<string, string> = {
+    ...manifest.outputs,
+    "bom.cdx.json": sha256File(bomPath),
+  };
+  const manifestPath = path.join(outputDir, "manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    unsortedHashes["manifest.json"] = sha256File(manifestPath);
+  }
+  const sortedEntries = Object.entries(unsortedHashes).sort(([a], [b]) => a.localeCompare(b));
+  const allHashes: Record<string, string> = Object.fromEntries(sortedEntries);
+  const checksumLines = sortedEntries.map(([file, hash]) => `${hash}  ${file}`);
   const checksumsPath = path.join(outputDir, "SHA256SUMS");
   fs.writeFileSync(checksumsPath, `${checksumLines.join("\n")}\n`);
 
