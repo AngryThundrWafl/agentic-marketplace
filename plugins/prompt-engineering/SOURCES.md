@@ -31,15 +31,15 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 
 | Reference File | Exact Source URL | Fetched | Model(s) Covered |
 | --- | --- | --- | --- |
-| `11-fable-5-2.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2` | `2026-11-24` | Claude Fable 5.2 & Mythos 5.2 |
-| `12-opus-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5` | `2026-11-24` | Claude Opus 5.5 |
-| `13-sonnet-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5` | `2026-11-24` | Claude Sonnet 5.5 |
-| `14-haiku-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5` | `2026-11-24` | Claude Haiku 5.5 |
-| `15-legacy-models.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1` | `2026-11-24` | Claude Fable 5.1 & Mythos 5.1 |
-| `15-legacy-models.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5` | `2026-11-24` | Claude Fable 5 & Mythos 5 |
-| `15-legacy-models.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5` | `2026-11-24` | Claude Opus 5 |
-| `15-legacy-models.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-4-8` | `2026-11-24` | Claude Opus 4.8 |
-| `15-legacy-models.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5` | `2026-11-24` | Claude Sonnet 5 |
+| `claude/fable-5-2.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2` | `2026-11-24` | Claude Fable 5.2 & Mythos 5.2 |
+| `claude/opus-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5` | `2026-11-24` | Claude Opus 5.5 |
+| `claude/sonnet-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5` | `2026-11-24` | Claude Sonnet 5.5 |
+| `claude/haiku-5-5.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5` | `2026-11-24` | Claude Haiku 5.5 |
+| `claude/legacy.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1` | `2026-11-24` | Claude Fable 5.1 & Mythos 5.1 |
+| `claude/legacy.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5` | `2026-11-24` | Claude Fable 5 & Mythos 5 |
+| `claude/legacy.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5` | `2026-11-24` | Claude Opus 5 |
+| `claude/legacy.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-4-8` | `2026-11-24` | Claude Opus 4.8 |
+| `claude/legacy.md` | `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5` | `2026-11-24` | Claude Sonnet 5 |
 
 *(Cross-referenced cookbook URL cited in source docs: `https://platform.claude.com/cookbook/multimodal-crop-tool` — not separately fetched.)* `[Claude docs]`
 
@@ -47,52 +47,52 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 
 | Reference File | Model / Spec | Exact URL | URL Provenance (`embedded` vs. `derived`) | Fetched |
 | --- | --- | --- | --- | --- |
-| `16-deepseek-r1.md` | **DeepSeek-R1** | `https://huggingface.co/deepseek-ai/DeepSeek-R1` | **Embedded** directly in model card. | `2026-11-24` |
-| `16-deepseek-r1.md` | **DeepSeek-R1-0528** | `https://huggingface.co/deepseek-ai/DeepSeek-R1-0528` | **Derived** from card; embeds `https://github.com/deepseek-ai/DeepSeek-R1`. | `2026-11-24` |
-| `17-qwen3.md` | **Qwen3-235B-A22B** | `https://huggingface.co/Qwen/Qwen3-235B-A22B` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
-| `17-qwen3.md` | **Qwen3-32B** | `https://huggingface.co/Qwen/Qwen3-32B` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
-| `17-qwen3.md` | **Qwen3-235B-A22B-Instruct-2507** | `https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
-| `17-qwen3.md` | **Qwen3-235B-A22B-Thinking-2507** | `https://huggingface.co/Qwen/Qwen3-235B-A22B-Thinking-2507` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
-| `18-gpt-oss.md` | **OpenAI `gpt-oss-120b`** | `https://huggingface.co/openai/gpt-oss-120b` | **Derived** from `model_id = "openai/gpt-oss-120b"` in model card. | `2026-11-24` |
-| `18-gpt-oss.md` | **OpenAI `gpt-oss-20b`** | `https://huggingface.co/openai/gpt-oss-20b` | **Embedded** directly in model card. | `2026-11-24` |
-| `18-gpt-oss.md` | **Harmony Repo** | `https://github.com/openai/harmony` | **Embedded** directly in Harmony README. | `2026-11-24` |
-| `18-gpt-oss.md` | **Harmony Cookbook Guide** | `https://cookbook.openai.com/articles/openai-harmony` | **Embedded** in Harmony README. | `2026-11-24` |
-| `19-llama.md` | **Meta Llama 3.3 70B Instruct** | `https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct` | **Derived** from card; embeds `https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/LICENSE`. | `2026-11-24` |
-| `19-llama.md` | **Llama 3.3 & 4 Prompt Format Docs** | `https://github.com/meta-llama/llama-models` | **Derived** from model-card repo links. | `2026-11-24` |
-| `19-llama.md` | **Meta Llama 4 (`Scout` / `Maverick`)** | `https://huggingface.co/meta-llama` | **Derived** (exact HF repo slug not embedded); card embeds `https://github.com/meta-llama/llama-models/blob/main/models/llama4/LICENSE`. | `2026-11-24` |
-| `22-inkling.md` | **Thinking Machines `Inkling-2-Mini`** | `https://huggingface.co/thinkingmachines/Inkling-2-Mini` | **Embedded** directly in model card (`README.md`, `generation_config.json`, `chat_template.jinja`). | `2026-11-26` |
-| `22-inkling.md` | **Inkling 2 Mini Announcement** | `https://thinkingmachines.ai/news/inkling-2-mini/` | **Embedded** in model card §6 and vLLM recipe. | `2026-11-26` |
-| `22-inkling.md` | **vLLM Inkling 2 Mini Recipe** | `https://recipes.vllm.ai/thinkingmachines/Inkling-2-Mini` | **Embedded** in model card §2 (vLLM link). | `2026-11-26` |
-| `22-inkling.md` | **oMLX `Inkling-2-Mini-oQ4e-mtp`** | `https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp` | **Embedded** directly in MLX quantized model card (`base_model: thinkingmachines/Inkling-2-Mini`). | `2026-11-26` |
+| `open-weight/deepseek-r1.md` | **DeepSeek-R1** | `https://huggingface.co/deepseek-ai/DeepSeek-R1` | **Embedded** directly in model card. | `2026-11-24` |
+| `open-weight/deepseek-r1.md` | **DeepSeek-R1-0528** | `https://huggingface.co/deepseek-ai/DeepSeek-R1-0528` | **Derived** from card; embeds `https://github.com/deepseek-ai/DeepSeek-R1`. | `2026-11-24` |
+| `open-weight/qwen3.md` | **Qwen3-235B-A22B** | `https://huggingface.co/Qwen/Qwen3-235B-A22B` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
+| `open-weight/qwen3.md` | **Qwen3-32B** | `https://huggingface.co/Qwen/Qwen3-32B` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
+| `open-weight/qwen3.md` | **Qwen3-235B-A22B-Instruct-2507** | `https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
+| `open-weight/qwen3.md` | **Qwen3-235B-A22B-Thinking-2507** | `https://huggingface.co/Qwen/Qwen3-235B-A22B-Thinking-2507` | **Embedded** via `LICENSE` link in model card. | `2026-11-24` |
+| `open-weight/gpt-oss.md` | **OpenAI `gpt-oss-120b`** | `https://huggingface.co/openai/gpt-oss-120b` | **Derived** from `model_id = "openai/gpt-oss-120b"` in model card. | `2026-11-24` |
+| `open-weight/gpt-oss.md` | **OpenAI `gpt-oss-20b`** | `https://huggingface.co/openai/gpt-oss-20b` | **Embedded** directly in model card. | `2026-11-24` |
+| `open-weight/gpt-oss.md` | **Harmony Repo** | `https://github.com/openai/harmony` | **Embedded** directly in Harmony README. | `2026-11-24` |
+| `open-weight/gpt-oss.md` | **Harmony Cookbook Guide** | `https://cookbook.openai.com/articles/openai-harmony` | **Embedded** in Harmony README. | `2026-11-24` |
+| `open-weight/llama.md` | **Meta Llama 3.3 70B Instruct** | `https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct` | **Derived** from card; embeds `https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/LICENSE`. | `2026-11-24` |
+| `open-weight/llama.md` | **Llama 3.3 & 4 Prompt Format Docs** | `https://github.com/meta-llama/llama-models` | **Derived** from model-card repo links. | `2026-11-24` |
+| `open-weight/llama.md` | **Meta Llama 4 (`Scout` / `Maverick`)** | `https://huggingface.co/meta-llama` | **Derived** (exact HF repo slug not embedded); card embeds `https://github.com/meta-llama/llama-models/blob/main/models/llama4/LICENSE`. | `2026-11-24` |
+| `open-weight/inkling.md` | **Thinking Machines `Inkling-2-Mini`** | `https://huggingface.co/thinkingmachines/Inkling-2-Mini` | **Embedded** directly in model card (`README.md`, `generation_config.json`, `chat_template.jinja`). | `2026-11-26` |
+| `open-weight/inkling.md` | **Inkling 2 Mini Announcement** | `https://thinkingmachines.ai/news/inkling-2-mini/` | **Embedded** in model card §6 and vLLM recipe. | `2026-11-26` |
+| `open-weight/inkling.md` | **vLLM Inkling 2 Mini Recipe** | `https://recipes.vllm.ai/thinkingmachines/Inkling-2-Mini` | **Embedded** in model card §2 (vLLM link). | `2026-11-26` |
+| `open-weight/inkling.md` | **oMLX `Inkling-2-Mini-oQ4e-mtp`** | `https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp` | **Embedded** directly in MLX quantized model card (`base_model: thinkingmachines/Inkling-2-Mini`). | `2026-11-26` |
 
-## 4. Google Gemini API Docs & DeepMind Model Cards (`20`–`21`, `[Vendor]`)
-
-| Reference File(s) | Model / Topic | Exact URL | Fetched | Notes |
-| --- | --- | --- | --- | --- |
-| `20`, `21`, `03`, `10` | **Gemini API Models** | `https://ai.google.dev/gemini-api/docs/models` | `2026-11-24` | Model IDs, limits, modalities, capabilities. |
-| `20`, `21`, `03` | **Prompting Strategies** | `https://ai.google.dev/gemini-api/docs/prompting-strategies` | `2026-11-24` | Structure, system instructions, long context. |
-| `20`, `21`, `03`, `10` | **Gemini Thinking** | `https://ai.google.dev/gemini-api/docs/thinking` | `2026-11-24` | `thinking_level`, `include_thoughts`, `max_output_tokens`. |
-| `20`, `21`, `03`, `10` | **Thought Signatures** | `https://ai.google.dev/gemini-api/docs/thought-signatures` | `2026-11-24` | Encrypted reasoning state & `400` enforcement. |
-| `20`, `21` | **Interactions API** | `https://ai.google.dev/gemini-api/docs/interactions` | `2026-11-24` | Stateful `store: true` / `previous_interaction_id` vs. stateless steps. |
-| `20`, `21`, `03` | **Structured Outputs** | `https://ai.google.dev/gemini-api/docs/structured-outputs` | `2026-11-24` | `response_mime_type`, `response_json_schema`, Pydantic/Zod. |
-| `20`, `21` | **Function Calling** | `https://ai.google.dev/gemini-api/docs/function-calling` | `2026-11-24` | Tool declarations, parallel calls, signature continuity. |
-| `20` | **Context Caching** | `https://ai.google.dev/gemini-api/docs/caching` | `2026-11-24` | Implicit caching rules (`>=4,096` tokens on Gemini 4). |
-| `20` | **DeepMind Model Cards Hub** | `https://deepmind.google/models` | `2026-11-24` | Index to DeepMind model cards. |
-| `20` | **Gemini 4 Carbon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Carbon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
-| `20` | **Gemini 4 Neon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Neon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
-| `20` | **Gemini 4 Hydrogen Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
-| `20` | **Gemini 4 Argon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Argon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
-| `21` | **Gemini 3.8 Flash Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
-
-## 5. OpenAI API Docs (`23`, `[Vendor]`)
+## 4. Google Gemini API Docs & DeepMind Model Cards (`gemini/*`, `[Vendor]`)
 
 | Reference File(s) | Model / Topic | Exact URL | Fetched | Notes |
 | --- | --- | --- | --- | --- |
-| `23`, `10` | **OpenAI Models** | `https://platform.openai.com/docs/models` | `2026-11-30` | `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna` limits. |
-| `23`, `10` | **Prompting Guide** | `https://platform.openai.com/docs/guides/prompting` | `2026-11-30` | Brief-style structure, literal execution, zero-shot first, delimiters. |
-| `23`, `10` | **Reasoning Models** | `https://platform.openai.com/docs/guides/reasoning` | `2026-11-30` | `reasoning.effort` (`low`–`max`), `text.verbosity`, unsupported `temperature`/`top_p`. |
-| `23`, `10` | **Responses API** | `https://platform.openai.com/docs/api-reference/responses` | `2026-11-30` | GPT-6.2 `developer`-first caching, static prefix & `previous_response_id` reasoning persistence. |
-| `23` | **Structured Outputs** | `https://platform.openai.com/docs/guides/structured-outputs` | `2026-11-30` | `text.format` `json_schema` and CFG adherence. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md`, `shared/overlap-and-porting.md`, `shared/model-delta-matrix.md` | **Gemini API Models** | `https://ai.google.dev/gemini-api/docs/models` | `2026-11-24` | Model IDs, limits, modalities, capabilities. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md`, `shared/overlap-and-porting.md` | **Prompting Strategies** | `https://ai.google.dev/gemini-api/docs/prompting-strategies` | `2026-11-24` | Structure, system instructions, long context. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md`, `shared/overlap-and-porting.md`, `shared/model-delta-matrix.md` | **Gemini Thinking** | `https://ai.google.dev/gemini-api/docs/thinking` | `2026-11-24` | `thinking_level`, `include_thoughts`, `max_output_tokens`. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md`, `shared/overlap-and-porting.md`, `shared/model-delta-matrix.md` | **Thought Signatures** | `https://ai.google.dev/gemini-api/docs/thought-signatures` | `2026-11-24` | Encrypted reasoning state & `400` enforcement. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md` | **Interactions API** | `https://ai.google.dev/gemini-api/docs/interactions` | `2026-11-24` | Stateful `store: true` / `previous_interaction_id` vs. stateless steps. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md`, `shared/overlap-and-porting.md` | **Structured Outputs** | `https://ai.google.dev/gemini-api/docs/structured-outputs` | `2026-11-24` | `response_mime_type`, `response_json_schema`, Pydantic/Zod. |
+| `gemini/core.md`, `gemini/gemini-3-8-flash.md` | **Function Calling** | `https://ai.google.dev/gemini-api/docs/function-calling` | `2026-11-24` | Tool declarations, parallel calls, signature continuity. |
+| `gemini/core.md`, `gemini/gemini-4-hydrogen.md` | **Context Caching** | `https://ai.google.dev/gemini-api/docs/caching` | `2026-11-24` | Implicit caching rules (`>=4,096` tokens on Gemini 4). |
+| `gemini/core.md` | **DeepMind Model Cards Hub** | `https://deepmind.google/models` | `2026-11-24` | Index to DeepMind model cards. |
+| `gemini/gemini-4-carbon.md` | **Gemini 4 Carbon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Carbon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
+| `gemini/gemini-4-neon.md` | **Gemini 4 Neon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Neon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
+| `gemini/gemini-4-hydrogen.md` | **Gemini 4 Hydrogen Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
+| `gemini/gemini-4-argon.md` | **Gemini 4 Argon Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Argon-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
+| `gemini/gemini-3-8-flash.md` | **Gemini 3.8 Flash Card** | `https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf` | `2026-11-24` | Official DeepMind model card PDF. |
+
+## 5. OpenAI API Docs (`openai/*`, `[Vendor]`)
+
+| Reference File(s) | Model / Topic | Exact URL | Fetched | Notes |
+| --- | --- | --- | --- | --- |
+| `openai/core.md`, `openai/gpt-6-*.md`, `shared/model-delta-matrix.md` | **OpenAI Models** | `https://platform.openai.com/docs/models` | `2026-11-30` | `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna` limits. |
+| `openai/core.md`, `shared/model-delta-matrix.md` | **Prompting Guide** | `https://platform.openai.com/docs/guides/prompting` | `2026-11-30` | Brief-style structure, literal execution, zero-shot first, delimiters. |
+| `openai/core.md`, `openai/gpt-6-*.md`, `shared/model-delta-matrix.md` | **Reasoning Models** | `https://platform.openai.com/docs/guides/reasoning` | `2026-11-30` | `reasoning.effort` (`low`–`max`), `text.verbosity`, unsupported `temperature`/`top_p`. |
+| `openai/core.md`, `shared/model-delta-matrix.md` | **Responses API** | `https://platform.openai.com/docs/api-reference/responses` | `2026-11-30` | GPT-6.2 `developer`-first caching, static prefix & `previous_response_id` reasoning persistence. |
+| `openai/core.md`, `openai/gpt-6-luna.md` | **Structured Outputs** | `https://platform.openai.com/docs/guides/structured-outputs` | `2026-11-30` | `text.format` `json_schema` and CFG adherence. |
 
 ## 6. Agent Plugins 1.0.0 & Agent Skills Specifications (`[Vendor]`)
 
@@ -108,3 +108,10 @@ Contents: 1 Claude core · 2 Claude model-specific · 3 Open-weight cards · 4 G
 | **Agent Skills Specification** | `https://agentskills.io/specification.md` | `2026-11-24` |
 | **MCP Servers Authoring** | `https://agent-plugins.org/plugin-authors/mcp-servers` | `2026-11-24` |
 | **Client Extensions Authoring** | `https://agent-plugins.org/plugin-authors/client-extensions` | `2026-11-24` |
+
+## 7. Model Lifecycle & Deprecation Policy `[General]`
+
+1. **Family placement:** Proprietary API models live under `claude/`, `openai/`, or `gemini/`; downloadable/self-hosted weights (including `gpt-oss` and `inkling`) live under `open-weight/`. New proprietary vendor directories are created only once at least one verified model card exists.
+2. **Onboarding requirements:** Every new model card must have `name` + `covers` frontmatter, `[Claude docs]` / `[Vendor]` / `[General]` / `unverified` provenance tags, matching `SOURCES.md` URLs + `Fetched` dates, registration in both `SKILL.md` tables and `shared/model-delta-matrix.md`, and a synchronized plugin version bump.
+3. **Active → Legacy tiering:** Move superseded models into `<family>/legacy.md` (retaining only behavioral deltas, breaking API changes, rescue snippets, and migration paths) when a direct successor ships, the vendor marks the model legacy, or `Fetched` exceeds **90 days** without re-verification.
+4. **Deprecation & removal:** Retain deprecated entries in `<family>/legacy.md` for **at least 90 days** post-vendor EOL (or **180 days** of ecosystem inactivity for superseded open-weight checkpoints). Remove only after the grace window elapses and migration notes are preserved in `shared/overlap-and-porting.md` or `<family>/legacy.md`.

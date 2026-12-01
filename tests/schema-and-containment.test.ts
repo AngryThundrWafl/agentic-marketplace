@@ -117,12 +117,26 @@ describe("schemas and plugin validation", () => {
     tempDirs.push(tmpSkills);
     materializeSharedReferences(pluginDir, tmpSkills);
 
-    const expectedFiles = fs.readdirSync(sharedRefs).sort();
+    const listFilesRecursive = (dir: string, prefix = ""): string[] => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries) {
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          files.push(...listFilesRecursive(path.join(dir, entry.name), rel));
+        } else {
+          files.push(rel);
+        }
+      }
+      return files.sort();
+    };
+
+    const expectedFiles = listFilesRecursive(sharedRefs);
     expect(expectedFiles.length).toBeGreaterThan(0);
 
     for (const skillName of ["prompt-creator", "skill-creator"]) {
       const materialized = path.join(tmpSkills, skillName, "references/pack");
-      expect(fs.readdirSync(materialized).sort()).toEqual(expectedFiles);
+      expect(listFilesRecursive(materialized)).toEqual(expectedFiles);
       for (const file of expectedFiles) {
         expect(fs.readFileSync(path.join(materialized, file), "utf8")).toBe(
           fs.readFileSync(path.join(sharedRefs, file), "utf8"),

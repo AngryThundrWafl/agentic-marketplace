@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 (2026-12-01)
+- Restructured `references/` into per-family subdirectories (`claude/`, `openai/`, `gemini/`, `open-weight/`, and `shared/`) and removed brittle global numeric prefixes (`01`–`23`).
+- Split `20-gemini-4.md` into `gemini/core.md` plus per-model cards (`gemini-4-carbon.md`, `gemini-4-neon.md`, `gemini-4-hydrogen.md`, `gemini-4-argon.md`), and split `23-openai-gpt.md` into `openai/core.md` plus per-model cards (`gpt-6-2-astra.md`, `gpt-6-2-sol.md`, `gpt-6-1-terra.md`, `gpt-6-luna.md`).
+- Updated `prompt-creator/SKILL.md`, `skill-creator/SKILL.md`, `README.md`, `SOURCES.md`, and `tests/schema-and-containment.test.ts` for recursive per-family reference packing, and documented the model onboarding, legacy-tiering, and 90-day post-EOL deprecation policy in `SOURCES.md`.
+
 ## 1.7.1 (2026-11-30)
 - Completed adversarial prompt-systems audit across `prompt-creator`, `skill-creator`, `references/pack/`, `SOURCES.md`, and plugin manifests: stripped redundant `source:`/`fetched:` frontmatter, repeated `Tags:` legends, and `pack/README.md` from `agent-plugin/`; compressed verbose prose into decision tables and surface-scoped gates; fixed `10-model-delta-matrix.md` → `15-legacy-models.md` routing; aligned manifests with OpenAI GPT-6; and added a `prompt-creator`/`skill-creator` pack parity test.
 

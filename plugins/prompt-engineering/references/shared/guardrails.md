@@ -11,7 +11,7 @@ Limitation `[Claude docs]`: None of these eliminate hallucinations completely; a
 
 - **Permit uncertainty & quote-ground:** Instruct Claude to say `"I don't have enough information to confidently assess this."` when unsupported; on `>20k` docs, extract verbatim `<quotes>` first (or `"No relevant quotes found."`) and ignore outside knowledge.
 - **Verify with citations & external checks:** Require claim-level quotes or a post-draft pass removing unquoted claims (marking removals with `[]`); inspect `display: "summarized"` thinking blocks or run best-of-N comparisons on high-stakes tasks.
-- **Consistency & grounding:** Define role/tone in `system` with explicit edge-case scenario templates, inject fixed KB entries (`<kb><entry>...</entry></kb>`) requiring `<kb_entry>` citations, and chain complex workflows into single-subtask calls (use `output_config.format` or 3–5 `<example>`s for strict formats; see `05-output-and-formatting.md`).
+- **Consistency & grounding:** Define role/tone in `system` with explicit edge-case scenario templates, inject fixed KB entries (`<kb><entry>...</entry></kb>`) requiring `<kb_entry>` citations, and chain complex workflows into single-subtask calls (use `output_config.format` or 3–5 `<example>`s for strict formats; see `output-and-formatting.md`).
 
 ## 2. Jailbreaks, Direct & Indirect Prompt Injection [Claude docs]
 

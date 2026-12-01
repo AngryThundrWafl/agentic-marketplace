@@ -6,9 +6,9 @@ A portable Agent Plugins v1.0.0 and Google Antigravity v1 package providing a se
 
 ### Bundled Reference Pack (`references/`, materialized to `skills/*/references/pack/` on build)
 
-Every file under [`references/`](references/) (`01`, `03`–`23`; `02-open-weight.md` was retired and split into `16`–`19`) is a self-contained, single-topic **leaf document** maintained once at the plugin root, materialized into each skill's `references/pack/` directory during build, and distilled from official Claude Platform documentation, OpenAI API docs, Google Gemini API docs and DeepMind model cards, open-weight model cards/vendor guides, and the Agent Plugins / Agent Skills specifications (see [`SOURCES.md`](SOURCES.md) for exact URLs and fetch dates). Claims are tagged `[Claude docs]`, `[Vendor]`, or `[General]`, and gaps where sources are silent are marked `unverified`.
+Every file under [`references/`](references/) (30 leaf documents organized by family under `claude/`, `openai/`, `gemini/`, `open-weight/`, and `shared/`) is a self-contained, single-topic **leaf document** maintained once at the plugin root, materialized into each skill's `references/pack/` directory during build, and distilled from official Claude Platform documentation, OpenAI API docs, Google Gemini API docs and DeepMind model cards, open-weight model cards/vendor guides, and the Agent Plugins / Agent Skills specifications (see [`SOURCES.md`](SOURCES.md) for exact URLs, fetch dates, and the model lifecycle/deprecation policy). Claims are tagged `[Claude docs]`, `[Vendor]`, or `[General]`, and gaps where sources are silent are marked `unverified`.
 
-See [`prompt-creator/SKILL.md`](agent-plugin/skills/prompt-creator/SKILL.md) for the routing table across all 22 pack files (`01`, `03`–`23`).
+See [`prompt-creator/SKILL.md`](agent-plugin/skills/prompt-creator/SKILL.md) for the family-grouped routing table across all 30 pack files.
 
 ### Skills (`agent-plugin/skills/`)
 
