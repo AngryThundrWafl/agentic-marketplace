@@ -29,7 +29,7 @@ runs:
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ~/.harness-clis
-        key: harness-clis-${{ runner.os }}-${{ runner.arch }}-node24-copilot-1.0.116-opencode-2.4.2-pi-1.6.1
+        key: harness-clis-${{ runner.os }}-${{ runner.arch }}-node24-copilot-1.0.116-opencode-1.19.6-pi-1.6.1
 
     - name: Install pinned harness CLIs for behavioral tests
       if: inputs.install-harness-clis == 'true' && steps.harness-cli-cache.outputs.cache-hit != 'true'
@@ -38,7 +38,7 @@ runs:
         mkdir -p "$HOME/.harness-clis"
         npm install -g --prefix "$HOME/.harness-clis" --no-audit --no-fund \
           @github/copilot@1.0.116 \
-          opencode-ai@2.4.2 \
+          opencode-ai@1.19.6 \
           @earendil-works/pi-coding-agent@1.6.1
 
     - name: Add harness CLIs bin to PATH

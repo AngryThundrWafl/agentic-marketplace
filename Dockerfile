@@ -13,7 +13,7 @@ RUN npm install -g \
     @github/copilot@1.0.116 \
     @anthropic-ai/claude-code@2.1.332 \
     @openai/codex@0.172.0 \
-    opencode-ai@2.4.2 \
+    opencode-ai@1.19.6 \
     @earendil-works/pi-coding-agent@1.6.1 \
     && npm cache clean --force
 
