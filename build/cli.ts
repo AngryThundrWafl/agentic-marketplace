@@ -79,7 +79,14 @@ export async function runFullBuild(repoRoot = REPO_ROOT): Promise<void> {
     }
   }
 
-  generateMarketplaces(catalogEntries, path.join(repoRoot, "marketplaces"));
+  const releaseRefsRaw = process.env.MARKETPLACE_RELEASE_REFS;
+  const releaseRefs = releaseRefsRaw ? (JSON.parse(releaseRefsRaw) as Record<string, string>) : undefined;
+  const repository = process.env.MARKETPLACE_REPOSITORY;
+
+  generateMarketplaces(catalogEntries, path.join(repoRoot, "marketplaces"), {
+    ...(repository ? { repository } : {}),
+    ...(releaseRefs ? { releaseRefs } : {}),
+  });
   console.log(`Build & release gate PASSED for ${catalogEntries.length} (plugin, target) artifacts.`);
 }
 

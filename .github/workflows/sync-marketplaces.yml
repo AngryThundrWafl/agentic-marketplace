@@ -1,0 +1,56 @@
+name: Sync Marketplaces
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Released plugin name"
+        required: true
+        type: string
+      version:
+        description: "Released plugin SemVer"
+        required: true
+        type: string
+      ref:
+        description: "Immutable Git tag or commit SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-marketplaces
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate marketplaces/ with immutable release ref
+        env:
+          MARKETPLACE_REPOSITORY: ${{ github.repository }}
+          MARKETPLACE_RELEASE_REFS: '{"${{ inputs.plugin }}":"${{ inputs.ref }}"}'
+        run: pnpm build
+
+      - name: Open marketplace sync PR
+        uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e # v7.0.8
+        with:
+          commit-message: "chore(marketplace): release ${{ inputs.plugin }} v${{ inputs.version }}"
+          title: "chore(marketplace): release ${{ inputs.plugin }} v${{ inputs.version }}"
+          body: "Automated post-publish marketplace catalog sync for `${{ inputs.plugin }}@${{ inputs.version }}` (`${{ inputs.ref }}`)."
+          branch: "chore/marketplace-${{ inputs.plugin }}-v${{ inputs.version }}"
+          add-paths: |
+            marketplaces/
