@@ -16,7 +16,7 @@ covers: Side-by-side matrix of covered Claude models, Google Gemini (Gemini 4 an
 
 ## 2. Legacy Claude Models (`4.8`–`5.1`) `[Claude docs]`
 
-For legacy Claude models (`Fable 5.1`, `Fable 5`, `Opus 5`, `Opus 4.8`, `Sonnet 5`), load `15-legacy-models.md` directly from `SKILL.md`.
+For legacy Claude models (`Fable 5.1`, `Fable 5`, `Opus 5`, `Opus 4.8`, `Sonnet 5`), load `claude/legacy.md` directly from `SKILL.md`.
 
 ## 3. Google Gemini Models (`Gemini 4` & `3.8 Flash`) `[Vendor]`
 

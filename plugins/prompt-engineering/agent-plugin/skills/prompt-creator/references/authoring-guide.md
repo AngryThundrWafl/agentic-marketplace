@@ -10,7 +10,7 @@ Use this leaf procedure to design, tune, migrate, and version prompts using the 
 - **Exact model ID / family:** Record the exact model ID from the `SKILL.md` target table.
 - **Deployment surface:** `Messages API`, `Responses API`, `GenerateContent / Interactions API`, `Chat`, `Agent/Tools`, `Batch`, or `Self-hosted` (`vLLM`, `SGLang`, `Transformers`, `openai-harmony`).
 - **Migration source (if porting):** Name the source model so obsolete scaffolding (deprecated API parameters, incompatible chat tokens, aggressive tool-trigger wording, legacy verification nudges) is audited and pruned before adding new instructions.
-- **Reference precedence:** Apply the **model-specific file first** whenever it overrides general topic guidance, and ground cross-family ports in `03-overlap-and-porting.md` / `10-model-delta-matrix.md`.
+- **Reference precedence:** Apply the **model-specific file first** whenever it overrides general topic guidance (or its family `core.md`), and ground cross-family ports in `shared/overlap-and-porting.md` / `shared/model-delta-matrix.md`.
 
 ### Step 2 — Write the Spec First
 Lock down `2. Spec` (see Output Contract below) before drafting prompt text: SMART thresholds, required inputs/untrusted-data boundaries, exact output shape, target-specific failure modes, confirmation/grounding/uncertainty guardrails, and TTFT/token budget.

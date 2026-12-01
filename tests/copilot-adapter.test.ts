@@ -70,6 +70,6 @@ describe("github.copilot.cli adapter end-to-end", () => {
 
     const listOut = execFileSync("copilot", ["plugin", "list"], { env, encoding: "utf8" });
     expect(listOut).toContain("dockhand-gitops (v1.0.3)");
-    expect(listOut).toContain("prompt-engineering (v1.7.1)");
+    expect(listOut).toContain("prompt-engineering (v1.8.0)");
   }, 30_000);
 });

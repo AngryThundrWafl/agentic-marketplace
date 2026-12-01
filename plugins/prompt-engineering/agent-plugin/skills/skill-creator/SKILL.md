@@ -2,7 +2,7 @@
 name: skill-creator
 description: Creates, refactors, and audits portable Agent Skills (SKILL.md, frontmatter, references, scripts) against the agentskills.io spec and Anthropic authoring best practices. Use when writing a new skill, restructuring an existing one, reviewing a skill or plugin for compliance, or fixing skill triggering.
 metadata:
-  version: "1.7.1"
+  version: "1.8.0"
 ---
 
 # Skill Creator
@@ -15,32 +15,40 @@ Load only the resources needed for the active task so startup and runtime contex
 
 - **Creating or refactoring a skill:** Read [references/authoring-guide.md](references/authoring-guide.md) for the 6-step authoring procedure.
 - **Auditing or verifying a skill:** Read [references/checklist.md](references/checklist.md) for the pass/fail verification rubric.
-- **Writing model- or task-specific prompting instructions:** Read **only** the matching leaf file(s) below directly from `SKILL.md`. Load model-specific files (`11`–`23`) before general files (`01`, `03`–`09`), since model-specific behavior overrides general defaults.
+- **Writing model- or task-specific prompting instructions:** Read **only** the matching leaf file(s) below directly from `SKILL.md`. Load the target model card (plus its family `core.md` when applicable) before `shared/` topic files, since model-specific behavior overrides general defaults.
 
-| Target / Topic | Leaf Reference File |
-| --- | --- |
-| Claude Fable 5.2 / Mythos 5.2 overrides | [references/pack/11-fable-5-2.md](references/pack/11-fable-5-2.md) |
-| Claude Opus 5.5 overrides | [references/pack/12-opus-5-5.md](references/pack/12-opus-5-5.md) |
-| Claude Sonnet 5.5 overrides | [references/pack/13-sonnet-5-5.md](references/pack/13-sonnet-5-5.md) |
-| Claude Haiku 5.5 overrides | [references/pack/14-haiku-5-5.md](references/pack/14-haiku-5-5.md) |
-| Legacy Claude (Fable 5.1/5, Opus 5/4.8, Sonnet 5) | [references/pack/15-legacy-models.md](references/pack/15-legacy-models.md) |
-| DeepSeek-R1 & DeepSeek-R1-0528 | [references/pack/16-deepseek-r1.md](references/pack/16-deepseek-r1.md) |
-| Qwen3 (`235B-A22B`, `32B`, `2507` variants) | [references/pack/17-qwen3.md](references/pack/17-qwen3.md) |
-| OpenAI `gpt-oss` (`120b`, `20b`) & Harmony | [references/pack/18-gpt-oss.md](references/pack/18-gpt-oss.md) |
-| Meta Llama 3.3 & Llama 4 (`Scout`, `Maverick`) | [references/pack/19-llama.md](references/pack/19-llama.md) |
-| Google Gemini 4 (`Carbon`, `Neon`, `Hydrogen`, `Argon`) | [references/pack/20-gemini-4.md](references/pack/20-gemini-4.md) |
-| Google Gemini 3.8 Flash (`gemini-3.8-flash`) | [references/pack/21-gemini-3-8-flash.md](references/pack/21-gemini-3-8-flash.md) |
-| Thinking Machines Inkling 2 Mini (`Inkling-2-Mini`, `oQ4e-mtp`) | [references/pack/22-inkling.md](references/pack/22-inkling.md) |
-| OpenAI API (`GPT-6.2 Astra/Sol`, `GPT-6.1 Terra`, `GPT-6 Luna`) | [references/pack/23-openai-gpt.md](references/pack/23-openai-gpt.md) |
-| Claude core principles (clarity, XML, few-shot, long context) | [references/pack/01-claude-core.md](references/pack/01-claude-core.md) |
-| Cross-family overlap & porting rules | [references/pack/03-overlap-and-porting.md](references/pack/03-overlap-and-porting.md) |
-| Condensed Claude prompt skeletons | [references/pack/04-templates.md](references/pack/04-templates.md) |
-| Output formatting, prefill migration, JSON structured outputs | [references/pack/05-output-and-formatting.md](references/pack/05-output-and-formatting.md) |
-| Adaptive thinking, `output_config.effort`, caching | [references/pack/06-thinking-and-effort.md](references/pack/06-thinking-and-effort.md) |
-| Tool steering, parallelism, subagents, coding guardrails | [references/pack/07-tools-and-agents.md](references/pack/07-tools-and-agents.md) |
-| Hallucination reduction, consistency, injection & leak defenses | [references/pack/08-guardrails.md](references/pack/08-guardrails.md) |
-| Success criteria, evals, automated grading, latency tuning | [references/pack/09-evals-and-latency.md](references/pack/09-evals-and-latency.md) |
-| Side-by-side cross-model delta matrix | [references/pack/10-model-delta-matrix.md](references/pack/10-model-delta-matrix.md) |
+| Family | Target / Topic | Leaf Reference File |
+| --- | --- | --- |
+| **Claude** | Claude core principles (clarity, XML, few-shot, long context) | [references/pack/claude/core.md](references/pack/claude/core.md) |
+| **Claude** | Condensed Claude prompt skeletons | [references/pack/claude/templates.md](references/pack/claude/templates.md) |
+| **Claude** | Claude Fable 5.2 / Mythos 5.2 overrides | [references/pack/claude/fable-5-2.md](references/pack/claude/fable-5-2.md) |
+| **Claude** | Claude Opus 5.5 overrides | [references/pack/claude/opus-5-5.md](references/pack/claude/opus-5-5.md) |
+| **Claude** | Claude Sonnet 5.5 overrides | [references/pack/claude/sonnet-5-5.md](references/pack/claude/sonnet-5-5.md) |
+| **Claude** | Claude Haiku 5.5 overrides | [references/pack/claude/haiku-5-5.md](references/pack/claude/haiku-5-5.md) |
+| **Claude** | Legacy Claude (Fable 5.1/5, Opus 5/4.8, Sonnet 5) | [references/pack/claude/legacy.md](references/pack/claude/legacy.md) |
+| **OpenAI** | OpenAI GPT-6 core (Responses API, caching, effort, verbosity) | [references/pack/openai/core.md](references/pack/openai/core.md) |
+| **OpenAI** | OpenAI `gpt-6.2-astra` | [references/pack/openai/gpt-6-2-astra.md](references/pack/openai/gpt-6-2-astra.md) |
+| **OpenAI** | OpenAI `gpt-6.2-sol` / `gpt-6.1-sol` | [references/pack/openai/gpt-6-2-sol.md](references/pack/openai/gpt-6-2-sol.md) |
+| **OpenAI** | OpenAI `gpt-6.1-terra` | [references/pack/openai/gpt-6-1-terra.md](references/pack/openai/gpt-6-1-terra.md) |
+| **OpenAI** | OpenAI `gpt-6-luna` | [references/pack/openai/gpt-6-luna.md](references/pack/openai/gpt-6-luna.md) |
+| **Gemini** | Google Gemini 4 core (1M context, `thinking_level`, `thought_signature`) | [references/pack/gemini/core.md](references/pack/gemini/core.md) |
+| **Gemini** | Google Gemini 4 Carbon (`gemini-4-carbon`) | [references/pack/gemini/gemini-4-carbon.md](references/pack/gemini/gemini-4-carbon.md) |
+| **Gemini** | Google Gemini 4 Neon (`gemini-4-neon`) | [references/pack/gemini/gemini-4-neon.md](references/pack/gemini/gemini-4-neon.md) |
+| **Gemini** | Google Gemini 4 Hydrogen (`gemini-4-hydrogen`) | [references/pack/gemini/gemini-4-hydrogen.md](references/pack/gemini/gemini-4-hydrogen.md) |
+| **Gemini** | Google Gemini 4 Argon (`gemini-4-argon`) | [references/pack/gemini/gemini-4-argon.md](references/pack/gemini/gemini-4-argon.md) |
+| **Gemini** | Google Gemini 3.8 Flash (`gemini-3.8-flash`) | [references/pack/gemini/gemini-3-8-flash.md](references/pack/gemini/gemini-3-8-flash.md) |
+| **Open-Weight** | DeepSeek-R1 & DeepSeek-R1-0528 | [references/pack/open-weight/deepseek-r1.md](references/pack/open-weight/deepseek-r1.md) |
+| **Open-Weight** | Qwen3 (`235B-A22B`, `32B`, `2507` variants) | [references/pack/open-weight/qwen3.md](references/pack/open-weight/qwen3.md) |
+| **Open-Weight** | OpenAI `gpt-oss` (`120b`, `20b`) & Harmony | [references/pack/open-weight/gpt-oss.md](references/pack/open-weight/gpt-oss.md) |
+| **Open-Weight** | Meta Llama 3.3 & Llama 4 (`Scout`, `Maverick`) | [references/pack/open-weight/llama.md](references/pack/open-weight/llama.md) |
+| **Open-Weight** | Thinking Machines Inkling 2 Mini (`Inkling-2-Mini`, `oQ4e-mtp`) | [references/pack/open-weight/inkling.md](references/pack/open-weight/inkling.md) |
+| **Shared** | Cross-family overlap & porting rules | [references/pack/shared/overlap-and-porting.md](references/pack/shared/overlap-and-porting.md) |
+| **Shared** | Side-by-side cross-model delta matrix | [references/pack/shared/model-delta-matrix.md](references/pack/shared/model-delta-matrix.md) |
+| **Shared** | Output formatting, prefill migration, JSON structured outputs | [references/pack/shared/output-and-formatting.md](references/pack/shared/output-and-formatting.md) |
+| **Shared** | Adaptive thinking, `output_config.effort`, caching | [references/pack/shared/thinking-and-effort.md](references/pack/shared/thinking-and-effort.md) |
+| **Shared** | Tool steering, parallelism, subagents, coding guardrails | [references/pack/shared/tools-and-agents.md](references/pack/shared/tools-and-agents.md) |
+| **Shared** | Hallucination reduction, consistency, injection & leak defenses | [references/pack/shared/guardrails.md](references/pack/shared/guardrails.md) |
+| **Shared** | Success criteria, evals, automated grading, latency tuning | [references/pack/shared/evals-and-latency.md](references/pack/shared/evals-and-latency.md) |
 
 ## Workflow Summary
 

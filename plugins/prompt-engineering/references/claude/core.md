@@ -53,4 +53,4 @@ Examples are one of the most reliable ways to steer output format, tone, structu
 
 ## 9. Migration Defaults for Modern Claude Models `[Claude docs]`
 
-When updating prompts built for earlier Claude generations, specify exact desired behavior and soften aggressive anti-laziness wording (`"CRITICAL: You MUST..."` → neutral `"Use [tool] when..."`). (For prefill removal and adaptive thinking / history migration, see `05-output-and-formatting.md` and `06-thinking-and-effort.md`.)
+When updating prompts built for earlier Claude generations, specify exact desired behavior and soften aggressive anti-laziness wording (`"CRITICAL: You MUST..."` → neutral `"Use [tool] when..."`). (For prefill removal and adaptive thinking / history migration, see `../shared/output-and-formatting.md` and `../shared/thinking-and-effort.md`.)
