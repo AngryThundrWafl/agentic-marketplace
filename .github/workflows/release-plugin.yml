@@ -1,0 +1,128 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - "*@v[0-9]*.[0-9]*.[0-9]*"
+      - "!adapter/*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Plugin release tag (<plugin>@v<semver>)"
+        required: true
+        type: string
+      dry_run:
+        description: "Run without publishing to npm, creating GitHub Release, or syncing marketplaces"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  actions: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - uses: sigstore/cosign-installer@c56c2d3e59e4281cc41dea2217323ba5694b171e # v3.8.0
+
+      - name: Parse release tag metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          TAG="${INPUT_TAG:-$REF_NAME}"
+          node -e '
+            const tag = process.env.TAG;
+            const m = /^([a-z0-9][a-z0-9-]*)@v(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)$/.exec(tag);
+            if (!m) throw new Error(`Invalid tag: ${tag}`);
+            const [, plugin, version] = m;
+            const isPre = version.includes("-");
+            const npmTag = isPre ? "next" : "latest";
+            const out = process.env.GITHUB_OUTPUT;
+            const fs = require("node:fs");
+            fs.appendFileSync(out, `tag=${tag}\nplugin=${plugin}\nversion=${version}\nis_prerelease=${isPre}\nnpm_tag=${npmTag}\n`);
+          '
+
+      - run: pnpm install --frozen-lockfile
+      - name: Install harness CLIs for behavioral tests
+        run: npm install -g @github/copilot opencode-ai @earendil-works/pi-coding-agent
+
+      - name: Run release gate
+        run: pnpm release-gate
+
+      - name: Verify synchronized plugin versions
+        run: node --experimental-strip-types build/release/verify-version-sync.ts --tag "${{ steps.meta.outputs.tag }}"
+
+      - name: Package release archives & verify SBOM/checksums
+        run: |
+          mkdir -p release-assets
+          PLUGIN="${{ steps.meta.outputs.plugin }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          for target_dir in "dist/${PLUGIN}"/*; do
+            [ -d "$target_dir" ] || continue
+            target="$(basename "$target_dir")"
+            for req in manifest.json compatibility.json COMPATIBILITY.md bom.cdx.json SHA256SUMS provenance.json; do
+              test -f "${target_dir}/${req}"
+            done
+            archive="release-assets/${PLUGIN}-${target}-v${VERSION}.tar.gz"
+            tar -czf "$archive" -C "$target_dir" .
+            cp "${target_dir}/bom.cdx.json" "release-assets/${PLUGIN}-${target}-v${VERSION}.bom.cdx.json"
+            cp "${target_dir}/SHA256SUMS" "release-assets/${PLUGIN}-${target}-v${VERSION}.SHA256SUMS"
+            cp "${target_dir}/provenance.json" "release-assets/${PLUGIN}-${target}-v${VERSION}.provenance.json"
+          done
+
+      - name: Sign release assets with Sigstore Cosign (keyless OIDC)
+        run: |
+          for file in release-assets/*.tar.gz release-assets/*.SHA256SUMS; do
+            cosign sign-blob --yes --bundle "${file}.bundle" "$file"
+            cosign verify-blob "$file" \
+              --bundle "${file}.bundle" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              --certificate-identity-regexp "^https://github\\.com/${{ github.repository }}/\\.github/workflows/release-plugin\\.yml@"
+          done
+
+      - name: Publish npm packages via OIDC Trusted Publishing
+        run: |
+          ARGS=(--plugin "${{ steps.meta.outputs.plugin }}" --tag "${{ steps.meta.outputs.npm_tag }}" --skip-published)
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          pnpm publish:npm -- "${ARGS[@]}"
+
+      - name: Create GitHub Release
+        if: inputs.dry_run != true
+        uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease }}
+          generate_release_notes: true
+          files: release-assets/*
+
+      - name: Trigger marketplace catalog sync (stable releases only)
+        if: inputs.dry_run != true && steps.meta.outputs.is_prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run sync-marketplaces.yml \
+            -f plugin="${{ steps.meta.outputs.plugin }}" \
+            -f version="${{ steps.meta.outputs.version }}" \
+            -f ref="${{ steps.meta.outputs.tag }}"
