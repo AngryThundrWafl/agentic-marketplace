@@ -8,8 +8,8 @@ Run verification from the repository root with `corepack pnpm` so workspace tool
 
 - **Full gate (run before reporting code, schema, or plugin changes done):** `corepack pnpm release-gate` — runs `typecheck`, `test`, `validate:plugins`, and `build` in sequence so generated `marketplaces/` stays in sync.
 - **Typecheck:** `corepack pnpm typecheck` (`tsc --noEmit`).
-- **Full test suite:** `corepack pnpm test` (`vitest run`, 10 files) — invokes globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests.
-- **Single test file:** `corepack pnpm test tests/<file>.test.ts` (omit `--`, because passing `--` makes Vitest run all 10 files instead of filtering).
+- **Full test suite:** `corepack pnpm test` (`vitest run`, 11 files) — invokes globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests.
+- **Single test file:** `corepack pnpm test tests/<file>.test.ts` (omit `--`, because passing `--` makes Vitest run all 11 files instead of filtering).
 - **Plugin validation:** `corepack pnpm validate:plugins` — checks fixtures and `plugins/*` schemas, MCP rules, secrets, and symlink containment.
 - **Build & catalog generation:** `corepack pnpm build` — emits gitignored `dist/<plugin>/<target>/` artifacts and regenerates committed `marketplaces/.claude-plugin/marketplace.json` and `marketplaces/catalog.json`.
 - **Antigravity manifest validation:** `agy plugin validate ./plugins/<plugin>/agent-plugin` (or `./plugins/<plugin>/overrides/google.antigravity.app`, rather than the authoring root `./plugins/<plugin>`).

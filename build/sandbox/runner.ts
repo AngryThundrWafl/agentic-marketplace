@@ -27,6 +27,13 @@ export function buildSandboxDockerArgs(
     "--security-opt=no-new-privileges:true",
   ];
 
+  if (opts.timeoutSeconds !== undefined) {
+    if (!Number.isInteger(opts.timeoutSeconds) || opts.timeoutSeconds <= 0) {
+      throw new Error(`Sandbox timeoutSeconds must be a positive integer (got ${String(opts.timeoutSeconds)})`);
+    }
+    args.push(`--stop-timeout=${opts.timeoutSeconds}`);
+  }
+
   if (!opts.allowNetwork) {
     args.push("--network=none");
   }

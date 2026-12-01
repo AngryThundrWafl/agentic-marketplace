@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 (2026-12-01)
+- Fixed Gemini 4 `thinking_level` range in `references/shared/overlap-and-porting.md` from `minimal`–`high` to `low`–`xhigh` so it matches `references/gemini/core.md`, `references/gemini/gemini-4-hydrogen.md`, and `references/shared/model-delta-matrix.md`.
+- Updated stale pre-v1.8.0 numeric file references in `SOURCES.md` and `references/claude/templates.md` to current family paths, and fixed the skipped section numbering in `references/claude/core.md` (`## 1.`–`## 7.`).
+
 ## 1.8.0 (2026-12-01)
 - Restructured `references/` into per-family subdirectories (`claude/`, `openai/`, `gemini/`, `open-weight/`, and `shared/`) and removed brittle global numeric prefixes (`01`–`23`).
 - Split `20-gemini-4.md` into `gemini/core.md` plus per-model cards (`gemini-4-carbon.md`, `gemini-4-neon.md`, `gemini-4-hydrogen.md`, `gemini-4-argon.md`), and split `23-openai-gpt.md` into `openai/core.md` plus per-model cards (`gpt-6-2-astra.md`, `gpt-6-2-sol.md`, `gpt-6-1-terra.md`, `gpt-6-luna.md`).

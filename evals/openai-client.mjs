@@ -98,7 +98,7 @@ export async function resolveOpenAIConfigAsync(config = {}, options = {}) {
 
   let discovered = discoveredModelsByUrl.get(resolved.baseUrl);
   if (!discovered) {
-    discovered = (async () => {
+    const pending = (async () => {
       const headers = {};
       if (resolved.apiKey) {
         headers.Authorization = `Bearer ${resolved.apiKey}`;
@@ -121,6 +121,12 @@ export async function resolveOpenAIConfigAsync(config = {}, options = {}) {
       }
       return firstId.trim();
     })();
+    discovered = pending.catch((err) => {
+      if (discoveredModelsByUrl.get(resolved.baseUrl) === discovered) {
+        discoveredModelsByUrl.delete(resolved.baseUrl);
+      }
+      throw err;
+    });
     discoveredModelsByUrl.set(resolved.baseUrl, discovered);
   }
 

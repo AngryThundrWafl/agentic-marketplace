@@ -1,23 +1,23 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ClaudeCodeCliAdapter } from "../build/adapters/anthropic.claude-code.cli/index.ts";
 import { AntigravityAppAdapter } from "../build/adapters/google.antigravity.app/index.ts";
-import { loadCapabilityRegistry } from "../build/capabilities/registry.ts";
 import { normalizePlugin } from "../build/model/normalize.ts";
 import { verifyPermissionMatrix } from "../build/translate/permissions.ts";
-import { loadPluginValidators } from "../build/validate-plugins.ts";
+import {
+  createTempDirTracker,
+  getTestRegistry,
+  getTestValidators,
+  REPO_ROOT,
+} from "./helpers/test-utils.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const validators = loadPluginValidators(REPO_ROOT);
-const registry = loadCapabilityRegistry(REPO_ROOT, validators.capability, new Date("2026-11-25T12:00:00Z"));
-const tempDirs: string[] = [];
+const validators = getTestValidators();
+const registry = getTestRegistry();
+const temp = createTempDirTracker();
 
 afterEach(() => {
-  for (const dir of tempDirs.splice(0)) {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  temp.cleanup();
 });
 
 describe("Claude Code & Antigravity adapters + permission matrices", () => {
@@ -29,8 +29,7 @@ describe("Claude Code & Antigravity adapters + permission matrices", () => {
       expect(res.ok).toBe(true);
     }
 
-    const badMatrixDir = fs.mkdtempSync(path.join(os.tmpdir(), "bad-perm-"));
-    tempDirs.push(badMatrixDir);
+    const badMatrixDir = temp.makeTempDir("bad-perm-");
     const badPath = path.join(badMatrixDir, "permissions.md");
     fs.writeFileSync(
       badPath,
@@ -49,10 +48,52 @@ describe("Claude Code & Antigravity adapters + permission matrices", () => {
     expect(badRes.errors.some((e) => e.includes("Permission escalation"))).toBe(true);
   });
 
+  it("fails closed on malformed permission matrix rows (3-column rows and non-positive or non-numeric levels)", () => {
+    const dir = temp.makeTempDir("malformed-perm-");
+
+    const threeColPath = path.join(dir, "three-col.md");
+    fs.writeFileSync(
+      threeColPath,
+      [
+        "| Canonical | Level | Native |",
+        "|---|---|---|",
+        "| `read-only` | 1 | `Read` |",
+        "| `restricted-shell` | 2 | `Shell` | ok |",
+        "| `approval-required` | 3 | `prompt` | ok |",
+        "| `tool-exclusion` | 4 | `disallow` | ok |",
+        "| `auth-required` | 5 | `env` | ok |",
+      ].join("\n"),
+    );
+    const threeColRes = verifyPermissionMatrix(threeColPath);
+    expect(threeColRes.ok).toBe(false);
+    expect(threeColRes.errors.some((e) => e.includes("at least 4 columns"))).toBe(true);
+
+    const invalidLevelPath = path.join(dir, "invalid-level.md");
+    fs.writeFileSync(
+      invalidLevelPath,
+      [
+        "| Canonical | Level | Native | Notes |",
+        "|---|---|---|---|",
+        "| `read-only` | abc | `Read` | bad NaN |",
+        "| `restricted-shell` | 0 | `Shell` | bad zero |",
+        "| `approval-required` | 2 | `prompt` | ok |",
+        "| `tool-exclusion` | 3 | `disallow` | ok |",
+        "| `auth-required` | 4 | `env` | ok |",
+      ].join("\n"),
+    );
+    const invalidLevelRes = verifyPermissionMatrix(invalidLevelPath);
+    expect(invalidLevelRes.ok).toBe(false);
+    expect(invalidLevelRes.errors.some((e) => e.includes('row "read-only"') && e.includes("invalid privilegeLevel"))).toBe(
+      true,
+    );
+    expect(
+      invalidLevelRes.errors.some((e) => e.includes('row "restricted-shell"') && e.includes("invalid privilegeLevel")),
+    ).toBe(true);
+  });
+
   it("emits and verifies anthropic.claude-code.cli native layout for dockhand-gitops and prompt-engineering", async () => {
     const adapter = new ClaudeCodeCliAdapter("working-tree", validators);
-    const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "phase6-claude-"));
-    tempDirs.push(outRoot);
+    const outRoot = temp.makeTempDir("phase6-claude-");
 
     for (const pluginName of ["dockhand-gitops", "prompt-engineering"]) {
       const pluginDir = path.join(REPO_ROOT, "plugins", pluginName);
@@ -74,8 +115,7 @@ describe("Claude Code & Antigravity adapters + permission matrices", () => {
 
   it("emits and verifies google.antigravity.app native layout for dockhand-gitops and prompt-engineering", async () => {
     const adapter = new AntigravityAppAdapter("working-tree", validators);
-    const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "phase6-agy-"));
-    tempDirs.push(outRoot);
+    const outRoot = temp.makeTempDir("phase6-agy-");
 
     for (const pluginName of ["dockhand-gitops", "prompt-engineering"]) {
       const pluginDir = path.join(REPO_ROOT, "plugins", pluginName);

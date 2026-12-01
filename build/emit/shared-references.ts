@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isInsideRoot, isSuspiciousPathString } from "../validation/common.ts";
 
 export interface SharedReferenceMapping {
   source: string;
@@ -28,15 +29,44 @@ export function materializeSharedReferences(pluginDir: string, skillsRootDir: st
   const mappings = loadSharedReferences(pluginDir);
   if (mappings.length === 0) return;
 
+  const resolvedPluginDir = path.resolve(pluginDir);
+  const realPluginDir = fs.existsSync(resolvedPluginDir) ? fs.realpathSync(resolvedPluginDir) : resolvedPluginDir;
+  const resolvedSkillsRoot = path.resolve(skillsRootDir);
+
   for (const mapping of mappings) {
-    const srcDir = path.join(pluginDir, mapping.source);
+    if (isSuspiciousPathString(mapping.source)) {
+      throw new Error(`Suspicious shared references source path: ${mapping.source}`);
+    }
+    const srcDir = path.resolve(resolvedPluginDir, mapping.source);
+    if (!isInsideRoot(srcDir, resolvedPluginDir)) {
+      throw new Error(`Shared references source path escapes plugin root: ${mapping.source}`);
+    }
     if (!fs.existsSync(srcDir)) {
       throw new Error(`Shared references source directory missing: ${srcDir}`);
     }
+    const realSrcDir = fs.realpathSync(srcDir);
+    if (!isInsideRoot(realSrcDir, realPluginDir)) {
+      throw new Error(`Shared references source path resolves outside plugin root: ${mapping.source}`);
+    }
+
     for (const target of mapping.targets) {
+      if (isSuspiciousPathString(target)) {
+        throw new Error(`Suspicious shared references target path: ${target}`);
+      }
       const relUnderSkills = target.startsWith("skills/") ? target.slice("skills/".length) : target;
-      const destDir = path.join(skillsRootDir, relUnderSkills);
+      const destDir = path.resolve(resolvedSkillsRoot, relUnderSkills);
+      if (!isInsideRoot(destDir, resolvedSkillsRoot)) {
+        throw new Error(`Shared references target path escapes skills root: ${target}`);
+      }
       fs.mkdirSync(path.dirname(destDir), { recursive: true });
+      const realSkillsRoot = fs.realpathSync(resolvedSkillsRoot);
+      const realDestParent = fs.realpathSync(path.dirname(destDir));
+      if (!isInsideRoot(realDestParent, realSkillsRoot)) {
+        throw new Error(`Shared references target parent resolves outside skills root: ${target}`);
+      }
+      if (fs.existsSync(destDir) && !isInsideRoot(fs.realpathSync(destDir), realSkillsRoot)) {
+        throw new Error(`Shared references target resolves outside skills root: ${target}`);
+      }
       fs.cpSync(srcDir, destDir, { recursive: true });
     }
   }

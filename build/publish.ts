@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs, promisify } from "node:util";
 
+const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NPM_TARGETS = ["earendil.pi.package", "opencode.opencode.cli"] as const;
 
@@ -47,7 +49,18 @@ export function isVersionPublished(name: string, version: string): boolean {
   }
 }
 
-export function publishNpmPackages(options: PublishOptions = {}): void {
+export async function isVersionPublishedAsync(name: string, version: string): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync("npm", ["view", `${name}@${version}`, "version"], {
+      encoding: "utf8",
+    });
+    return stdout.trim() === version;
+  } catch {
+    return false;
+  }
+}
+
+export async function publishNpmPackages(options: PublishOptions = {}): Promise<void> {
   const dryRun = options.dryRun ?? false;
   const packageDirs = findPublishablePackages(options.distRoot, options.plugin);
   if (packageDirs.length === 0) {
@@ -59,14 +72,24 @@ export function publishNpmPackages(options: PublishOptions = {}): void {
     throw new Error(`Invalid npm dist-tag "${options.tag}"`);
   }
 
-  for (const dir of packageDirs) {
+  const packages = packageDirs.map((dir) => {
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")) as {
       name: string;
       version?: string;
     };
-    const version = pkg.version ?? "0.0.0";
-    if (!dryRun && options.skipPublished && isVersionPublished(pkg.name, version)) {
-      console.log(`Skipping ${pkg.name}@${version} (already published on npm).`);
+    return { dir, name: pkg.name, version: pkg.version ?? "0.0.0" };
+  });
+
+  const publishedStatuses =
+    !dryRun && options.skipPublished
+      ? await Promise.all(packages.map((p) => isVersionPublishedAsync(p.name, p.version)))
+      : packages.map(() => false);
+
+  for (let i = 0; i < packages.length; i += 1) {
+    const pkg = packages[i];
+    if (!pkg) continue;
+    if (publishedStatuses[i]) {
+      console.log(`Skipping ${pkg.name}@${pkg.version} (already published on npm).`);
       continue;
     }
 
@@ -79,37 +102,36 @@ export function publishNpmPackages(options: PublishOptions = {}): void {
       ...(dryRun ? ["--dry-run"] : []),
     ];
     console.log(
-      `${dryRun ? "[dry-run] " : ""}Staging ${pkg.name}@${version}${options.tag ? ` (tag: ${options.tag})` : ""} from ${path.relative(REPO_ROOT, dir)}`,
+      `${dryRun ? "[dry-run] " : ""}Staging ${pkg.name}@${pkg.version}${options.tag ? ` (tag: ${options.tag})` : ""} from ${path.relative(REPO_ROOT, pkg.dir)}`,
     );
-    execFileSync("npm", args, { cwd: dir, stdio: "inherit" });
+    execFileSync("npm", args, { cwd: pkg.dir, stdio: "inherit" });
   }
 }
 
 export function parsePublishArgs(argv: string[]): PublishOptions {
+  const normalizedArgv = argv[0] === "--" ? argv.slice(1) : argv;
+  const { values } = parseArgs({
+    args: normalizedArgv,
+    options: {
+      "dry-run": { type: "boolean" },
+      "skip-published": { type: "boolean" },
+      plugin: { type: "string" },
+      tag: { type: "string" },
+    },
+    strict: true,
+  });
+
   const options: PublishOptions = {};
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (!arg) continue;
-    const next = argv[i + 1];
-    if (arg === "--dry-run") {
-      options.dryRun = true;
-    } else if (arg === "--skip-published") {
-      options.skipPublished = true;
-    } else if (arg === "--plugin" && next) {
-      options.plugin = next;
-      i += 1;
-    } else if (arg.startsWith("--plugin=")) {
-      options.plugin = arg.slice("--plugin=".length);
-    } else if (arg === "--tag" && next) {
-      options.tag = next;
-      i += 1;
-    } else if (arg.startsWith("--tag=")) {
-      options.tag = arg.slice("--tag=".length);
-    }
-  }
+  if (values["dry-run"] !== undefined) options.dryRun = values["dry-run"];
+  if (values["skip-published"] !== undefined) options.skipPublished = values["skip-published"];
+  if (values.plugin !== undefined) options.plugin = values.plugin;
+  if (values.tag !== undefined) options.tag = values.tag;
   return options;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  publishNpmPackages(parsePublishArgs(process.argv.slice(2)));
+  publishNpmPackages(parsePublishArgs(process.argv.slice(2))).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 }

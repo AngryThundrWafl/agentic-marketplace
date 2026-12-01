@@ -9,16 +9,22 @@ import { AntigravityAppAdapter } from "./adapters/google.antigravity.app/index.t
 import { OpenCodeCliAdapter } from "./adapters/opencode.opencode.cli/index.ts";
 import type { HarnessAdapter } from "./adapters/types.ts";
 import { loadCapabilityRegistry } from "./capabilities/registry.ts";
-import type { ContentHashManifest } from "./emit/manifest.ts";
 import { normalizePlugin } from "./model/normalize.ts";
 import { generateMarketplaces, type CatalogEntryInput } from "./release/catalog.ts";
 import { writeReleaseBundle } from "./release/sbom.ts";
-import type { CompatibilityReport } from "./translate/compatibility.ts";
 import { loadPluginValidators } from "./validate-plugins.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export async function runFullBuild(repoRoot = REPO_ROOT): Promise<void> {
+export interface FullBuildOptions {
+  distDir?: string;
+  marketplacesDir?: string;
+  repository?: string;
+  releaseRefs?: Record<string, string>;
+  preserveExistingReleaseRefs?: boolean;
+}
+
+export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptions = {}): Promise<void> {
   const validators = loadPluginValidators(repoRoot);
   const registry = loadCapabilityRegistry(repoRoot, validators.capability);
   if (registry.staleEvidence.length > 0) {
@@ -40,11 +46,16 @@ export async function runFullBuild(repoRoot = REPO_ROOT): Promise<void> {
     : "missing";
 
   const pluginsDir = path.join(repoRoot, "plugins");
-  const distDir = path.join(repoRoot, "dist");
-  const catalogEntries: CatalogEntryInput[] = [];
+  const distDir = options.distDir ?? path.join(repoRoot, "dist");
+  const marketplacesDir = options.marketplacesDir ?? path.join(repoRoot, "marketplaces");
 
-  for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+  const buildTasks: Array<() => Promise<CatalogEntryInput>> = [];
+  const pluginEntries = fs
+    .readdirSync(pluginsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const entry of pluginEntries) {
     const pluginDir = path.join(pluginsDir, entry.name);
     const plugin = normalizePlugin(pluginDir, validators);
 
@@ -56,36 +67,63 @@ export async function runFullBuild(repoRoot = REPO_ROOT): Promise<void> {
 
       const plan = adapter.plan(plugin, target, registry);
       if (plan.blockingFailures.length > 0) {
-        throw new Error(`Translation plan failed for (${plugin.name}, ${target.id}): ${plan.blockingFailures.join("; ")}`);
+        throw new Error(
+          `Translation plan failed for (${plugin.name}, ${target.id}): ${plan.blockingFailures.join("; ")}`,
+        );
       }
 
-      const outDir = path.join(distDir, plugin.name, target.id);
-      await adapter.emit(plan, pluginDir, outDir);
-      const verifyRes = await adapter.verify(outDir);
-      if (!verifyRes.ok) {
-        throw new Error(`Verification failed for (${plugin.name}, ${target.id}): ${verifyRes.errors.join("; ")}`);
-      }
+      buildTasks.push(async () => {
+        const outDir = path.join(distDir, plugin.name, target.id);
+        const emission = await adapter.emit(plan, pluginDir, outDir);
+        const verifyRes = await adapter.verify(outDir);
+        if (!verifyRes.ok) {
+          throw new Error(`Verification failed for (${plugin.name}, ${target.id}): ${verifyRes.errors.join("; ")}`);
+        }
 
-      const manifest = JSON.parse(fs.readFileSync(path.join(outDir, "manifest.json"), "utf8")) as ContentHashManifest;
-      writeReleaseBundle(outDir, manifest, lockfileHash);
+        writeReleaseBundle(outDir, emission.manifest, lockfileHash);
 
-      const report = JSON.parse(fs.readFileSync(path.join(outDir, "compatibility.json"), "utf8")) as CompatibilityReport;
-      catalogEntries.push({
-        report,
-        description: plugin.description,
-        developmentOnly: plugin.developmentOnly,
-        sourcePath: `./plugins/${plugin.name}`,
+        return {
+          report: emission.report,
+          description: plugin.description,
+          developmentOnly: plugin.developmentOnly,
+          sourcePath: `./plugins/${plugin.name}`,
+        };
       });
     }
   }
 
-  const releaseRefsRaw = process.env.MARKETPLACE_RELEASE_REFS;
-  const releaseRefs = releaseRefsRaw ? (JSON.parse(releaseRefsRaw) as Record<string, string>) : undefined;
-  const repository = process.env.MARKETPLACE_REPOSITORY;
+  const catalogEntries = await Promise.all(buildTasks.map((task) => task()));
+  catalogEntries.sort((a, b) =>
+    `${a.report.plugin.name}/${a.report.target}`.localeCompare(`${b.report.plugin.name}/${b.report.target}`),
+  );
 
-  generateMarketplaces(catalogEntries, path.join(repoRoot, "marketplaces"), {
+  let releaseRefs = options.releaseRefs;
+  if (releaseRefs === undefined) {
+    const releaseRefsRaw = process.env.MARKETPLACE_RELEASE_REFS;
+    if (releaseRefsRaw) {
+      try {
+        const parsed: unknown = JSON.parse(releaseRefsRaw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Expected a JSON object mapping plugin names to release refs");
+        }
+        releaseRefs = parsed as Record<string, string>;
+      } catch (err) {
+        throw new Error(
+          `Invalid MARKETPLACE_RELEASE_REFS JSON: ${err instanceof Error ? err.message : String(err)}`,
+          { cause: err },
+        );
+      }
+    }
+  }
+
+  const repository = options.repository ?? process.env.MARKETPLACE_REPOSITORY;
+  const preserveExistingReleaseRefs =
+    options.preserveExistingReleaseRefs ?? process.env.MARKETPLACE_PRESERVE_EXISTING_REFS === "true";
+
+  generateMarketplaces(catalogEntries, marketplacesDir, {
     ...(repository ? { repository } : {}),
     ...(releaseRefs ? { releaseRefs } : {}),
+    preserveExistingReleaseRefs,
   });
   console.log(`Build & release gate PASSED for ${catalogEntries.length} (plugin, target) artifacts.`);
 }

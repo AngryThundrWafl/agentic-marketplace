@@ -13,6 +13,41 @@ export interface CatalogEntryInput {
 export interface MarketplaceOptions {
   repository?: string;
   releaseRefs?: Record<string, string>;
+  preserveExistingReleaseRefs?: boolean;
+}
+
+export function loadExistingReleaseRefs(marketplacesDir: string): Record<string, string> {
+  const catalogPath = path.join(marketplacesDir, "catalog.json");
+  if (!fs.existsSync(catalogPath)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(catalogPath, "utf8")) as {
+      entries?: Array<{ plugin?: unknown; releaseRef?: unknown }>;
+    };
+    const refs: Record<string, string> = {};
+    for (const entry of parsed.entries ?? []) {
+      if (typeof entry.plugin === "string" && typeof entry.releaseRef === "string" && entry.releaseRef.length > 0) {
+        refs[entry.plugin] = entry.releaseRef;
+      }
+    }
+    return refs;
+  } catch {
+    return {};
+  }
+}
+
+function writeMarketplaceFile(
+  filePath: string,
+  description: string,
+  plugins: Array<Record<string, unknown>>,
+): void {
+  const envelope = {
+    name: "agentic-marketplace",
+    owner: { name: "Agentic Marketplace Maintainers" },
+    description,
+    plugins,
+  };
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(envelope, null, 2)}\n`);
 }
 
 function buildMarketplacePlugins(
@@ -54,55 +89,45 @@ export function generateMarketplaces(
   marketplacesDir: string,
   options: MarketplaceOptions = {},
 ): void {
-  fs.mkdirSync(path.join(marketplacesDir, ".claude-plugin"), { recursive: true });
-  fs.mkdirSync(path.join(marketplacesDir, ".cursor-plugin"), { recursive: true });
-  fs.mkdirSync(path.join(marketplacesDir, ".agents/plugins"), { recursive: true });
+  const mergedReleaseRefs = options.preserveExistingReleaseRefs
+    ? {
+        ...loadExistingReleaseRefs(marketplacesDir),
+        ...options.releaseRefs,
+      }
+    : options.releaseRefs;
+  const effectiveOptions: MarketplaceOptions = mergedReleaseRefs
+    ? { ...options, releaseRefs: mergedReleaseRefs }
+    : options;
 
   const eligible = entries.filter((e) => {
     if (e.developmentOnly) return false;
     return e.report.emitted.some((c) => c.status === "exact" || c.status === "equivalent");
   });
 
-  const claudePlugins = buildMarketplacePlugins(eligible, "anthropic.claude-code.cli", options);
-  const claudeMarketplace = {
-    name: "agentic-marketplace",
-    owner: { name: "Agentic Marketplace Maintainers" },
-    description: "Generated Claude Code marketplace catalog derived from compatibility.json.",
-    plugins: claudePlugins,
-  };
-  fs.writeFileSync(
+  const claudePlugins = buildMarketplacePlugins(eligible, "anthropic.claude-code.cli", effectiveOptions);
+  writeMarketplaceFile(
     path.join(marketplacesDir, ".claude-plugin/marketplace.json"),
-    `${JSON.stringify(claudeMarketplace, null, 2)}\n`,
+    "Generated Claude Code marketplace catalog derived from compatibility.json.",
+    claudePlugins,
   );
 
-  const portablePlugins = buildMarketplacePlugins(eligible, "github.copilot.cli", options);
-  const cursorMarketplace = {
-    name: "agentic-marketplace",
-    owner: { name: "Agentic Marketplace Maintainers" },
-    description: "Generated Cursor marketplace catalog derived from compatibility.json.",
-    plugins: portablePlugins,
-  };
-  fs.writeFileSync(
+  const portablePlugins = buildMarketplacePlugins(eligible, "github.copilot.cli", effectiveOptions);
+  writeMarketplaceFile(
     path.join(marketplacesDir, ".cursor-plugin/marketplace.json"),
-    `${JSON.stringify(cursorMarketplace, null, 2)}\n`,
+    "Generated Cursor marketplace catalog derived from compatibility.json.",
+    portablePlugins,
   );
-
-  const agentsMarketplace = {
-    name: "agentic-marketplace",
-    owner: { name: "Agentic Marketplace Maintainers" },
-    description: "Generated portable .agents/plugins marketplace catalog derived from compatibility.json.",
-    plugins: portablePlugins,
-  };
-  fs.writeFileSync(
+  writeMarketplaceFile(
     path.join(marketplacesDir, ".agents/plugins/marketplace.json"),
-    `${JSON.stringify(agentsMarketplace, null, 2)}\n`,
+    "Generated portable .agents/plugins marketplace catalog derived from compatibility.json.",
+    portablePlugins,
   );
 
   const unifiedCatalog = {
     schemaVersion: 1,
     generatedFrom: "compatibility.json",
     entries: eligible.map((e) => {
-      const ref = e.releaseRef ?? options.releaseRefs?.[e.report.plugin.name];
+      const ref = e.releaseRef ?? effectiveOptions.releaseRefs?.[e.report.plugin.name];
       return {
         plugin: e.report.plugin.name,
         version: e.report.plugin.version,
@@ -116,6 +141,7 @@ export function generateMarketplaces(
     }),
   };
 
+  fs.mkdirSync(marketplacesDir, { recursive: true });
   fs.writeFileSync(
     path.join(marketplacesDir, "catalog.json"),
     `${JSON.stringify(unifiedCatalog, null, 2)}\n`,

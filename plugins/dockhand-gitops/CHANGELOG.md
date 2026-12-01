@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 (2026-12-01)
+- Hardened the Pi MCP extension (`overrides/earendil.pi.package/extensions/index.js`) to validate `DOCKHAND_MCP_URL` via `new URL()` requiring `https:` (or `http:` only for loopback hosts `localhost`, `127.0.0.1`, `::1`, `[::1]`) and to require a non-empty `DOCKHAND_MCP_AUTH_TOKEN`, skipping registration cleanly when missing or invalid.
+- Updated `README.md` with OpenCode and Pi setup and filtering notes, listed `overrides/earendil.pi.package/extensions/index.js` under Contents, and replaced the duplicated inline changelog with a link to `CHANGELOG.md`.
+
 ## 1.0.3 (2026-11-30)
 - Clarified in `SKILL.md` that urgent initial requests (such as "restart it immediately") require read-only inspection and explicit follow-up user confirmation before invoking container lifecycle tools.
 - Routed write, delete, exec, and stack-deploy requests in `SKILL.md` directly to `references/tools-and-guardrails.md` to verify excluded-tool boundaries.

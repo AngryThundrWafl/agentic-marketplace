@@ -1,14 +1,17 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadCapabilityRegistry } from "../build/capabilities/registry.ts";
 import { normalizePlugin } from "../build/model/normalize.ts";
 import { generateCompatibilityReport, renderCompatibilityMarkdown } from "../build/translate/compatibility.ts";
 import { buildTranslationPlan } from "../build/translate/plan.ts";
-import { loadPluginValidators } from "../build/validate-plugins.ts";
+import {
+  getTestRegistry,
+  getTestValidators,
+  readPluginVersion,
+  REPO_ROOT,
+} from "./helpers/test-utils.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const validators = loadPluginValidators(REPO_ROOT);
-const registry = loadCapabilityRegistry(REPO_ROOT, validators.capability, new Date("2026-11-25T12:00:00Z"));
+const validators = getTestValidators();
+const registry = getTestRegistry();
 
 describe("translation planning and compatibility report generation", () => {
   it("plans dockhand-gitops for github.copilot.cli and emits a schema-valid compatibility.json + COMPATIBILITY.md", () => {
@@ -23,7 +26,7 @@ describe("translation planning and compatibility report generation", () => {
     expect(report.omitted).toHaveLength(5);
 
     const md = renderCompatibilityMarkdown(report);
-    expect(md).toContain("dockhand-gitops (1.0.3)");
+    expect(md).toContain(`dockhand-gitops (${readPluginVersion("dockhand-gitops")})`);
     expect(md).toContain("github.copilot.cli");
     expect(md).toContain("DOCKHAND_MCP_URL");
   });

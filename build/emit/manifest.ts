@@ -16,6 +16,10 @@ export function sha256Buffer(buf: Buffer): string {
   return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
+export function sha256File(filePath: string): string {
+  return sha256Buffer(fs.readFileSync(filePath));
+}
+
 export function hashDirectory(dir: string, excludeFiles: Set<string> = new Set()): Record<string, string> {
   const result: Record<string, string> = {};
   if (!fs.existsSync(dir)) return result;
@@ -25,17 +29,40 @@ export function hashDirectory(dir: string, excludeFiles: Set<string> = new Set()
     for (const entry of entries) {
       const full = path.join(current, entry.name);
       const rel = path.relative(dir, full).replace(/\\/g, "/");
-      if (excludeFiles.has(rel)) continue;
+      if (excludeFiles.has(rel) || excludeFiles.has(entry.name)) continue;
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile()) {
-        result[rel] = sha256Buffer(fs.readFileSync(full));
+        result[rel] = sha256File(full);
       }
     }
   };
 
   walk(dir);
   return result;
+}
+
+export function writeContentManifestWithData(
+  outputDir: string,
+  pluginDir: string,
+  meta: {
+    plugin: string;
+    version: string;
+    target: string;
+    adapterVersion: string;
+    capabilityRegistryVersion: string;
+  },
+): { manifestPath: string; manifest: ContentHashManifest } {
+  const inputs = hashDirectory(pluginDir, new Set(["node_modules"]));
+  const outputs = hashDirectory(outputDir, new Set(["manifest.json"]));
+  const manifest: ContentHashManifest = {
+    ...meta,
+    inputs,
+    outputs,
+  };
+  const manifestPath = path.join(outputDir, "manifest.json");
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  return { manifestPath, manifest };
 }
 
 export function writeContentManifest(
@@ -49,14 +76,5 @@ export function writeContentManifest(
     capabilityRegistryVersion: string;
   },
 ): string {
-  const inputs = hashDirectory(pluginDir, new Set(["node_modules"]));
-  const outputs = hashDirectory(outputDir, new Set(["manifest.json"]));
-  const manifest: ContentHashManifest = {
-    ...meta,
-    inputs,
-    outputs,
-  };
-  const manifestPath = path.join(outputDir, "manifest.json");
-  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  return manifestPath;
+  return writeContentManifestWithData(outputDir, pluginDir, meta).manifestPath;
 }

@@ -9,6 +9,7 @@ import type {
   SecretDeclaration,
   TranslationStatus,
 } from "./component.ts";
+import { parseMarkdownFrontmatter } from "../lib/frontmatter.ts";
 import { validatePluginDir, type PluginValidators } from "../validate-plugins.ts";
 
 interface MetaJsonFile {
@@ -39,22 +40,43 @@ function listFilesRecursive(dir: string, baseDir = dir): string[] {
   return results;
 }
 
+type McpTransport = "stdio" | "streamable-http" | "sse";
+
+function isMcpTransport(value: unknown): value is McpTransport {
+  return value === "stdio" || value === "streamable-http" || value === "sse";
+}
+
+function readMcpServerTransports(pluginDir: string): Map<string, McpTransport> {
+  const transports = new Map<string, McpTransport>();
+  const mcpJsonPath = path.join(pluginDir, "agent-plugin/mcp.json");
+  if (!fs.existsSync(mcpJsonPath)) return transports;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(mcpJsonPath, "utf8")) as {
+      mcpServers?: Record<string, { type?: unknown }>;
+    };
+    for (const [serverName, entry] of Object.entries(parsed.mcpServers ?? {})) {
+      if (entry && typeof entry === "object" && isMcpTransport(entry.type)) {
+        transports.set(serverName, entry.type);
+      }
+    }
+  } catch {
+    return transports;
+  }
+  return transports;
+}
+
 function parseSkillSummary(skillMdPath: string): { name: string; description: string; compatibility?: string; bodyLines: number } {
   const raw = fs.readFileSync(skillMdPath, "utf8");
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  const meta: Record<string, string> = {};
-  const body = match?.[2] ?? "";
-  for (const line of (match?.[1] ?? "").split(/\r?\n/)) {
-    const kv = line.match(/^([a-zA-Z0-9_-]+):\s*(.+)$/);
-    if (kv && kv[1] && kv[2]) {
-      meta[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, "");
-    }
-  }
+  const parsed = parseMarkdownFrontmatter(raw);
+  const meta = parsed?.meta ?? {};
+  const name = typeof meta.name === "string" ? meta.name : path.basename(path.dirname(skillMdPath));
+  const description = typeof meta.description === "string" ? meta.description.trim() : "";
+  const compatibility = typeof meta.compatibility === "string" ? meta.compatibility.trim() : undefined;
   return {
-    name: meta.name ?? path.basename(path.dirname(skillMdPath)),
-    description: meta.description ?? "",
-    ...(meta.compatibility ? { compatibility: meta.compatibility } : {}),
-    bodyLines: body === "" ? 0 : body.split(/\r?\n/).length,
+    name,
+    description,
+    ...(compatibility ? { compatibility } : {}),
+    bodyLines: parsed?.bodyLines ?? 0,
   };
 }
 
@@ -96,6 +118,7 @@ export function normalizePlugin(
   }
 
   const secretNames = (metaJson.secrets ?? []).map((s) => s.name);
+  const mcpServerTransports = readMcpServerTransports(pluginDir);
   const components: NormalizedComponent[] = metaJson.components.map((comp) => {
     const parts = comp.id.split(":");
     const compType = parts[1] as NormalizedComponent["type"];
@@ -135,9 +158,11 @@ export function normalizePlugin(
     }
 
     if (compType === "mcp-server") {
+      const serverName = parts[2] ?? "default";
+      const transport = mcpServerTransports.get(serverName) ?? "streamable-http";
       return {
         ...base,
-        metadata: { kind: "mcp-server", serverName: parts[2] ?? "default", transport: "streamable-http" },
+        metadata: { kind: "mcp-server", serverName, transport },
       };
     }
 

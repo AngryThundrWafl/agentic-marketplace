@@ -13,7 +13,9 @@
     "validate:plugins": "node --experimental-strip-types build/validate-plugins.ts",
     "build": "node --experimental-strip-types build/cli.ts",
     "publish:npm": "node --experimental-strip-types build/publish.ts",
-    "release-gate": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm validate:plugins && corepack pnpm build"
+    "verify:version-sync": "node --experimental-strip-types build/release/verify-version-sync.ts",
+    "check:hash-bumps": "node --experimental-strip-types build/release/check-hash-bumps.ts",
+    "release-gate": "tsc --noEmit && vitest run && node --experimental-strip-types build/validate-plugins.ts && node --experimental-strip-types build/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

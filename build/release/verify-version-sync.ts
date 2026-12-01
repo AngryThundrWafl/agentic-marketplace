@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import YAML from "yaml";
+import { parseArgs } from "node:util";
+import { parseMarkdownFrontmatter } from "../lib/frontmatter.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -22,13 +23,6 @@ export function parsePluginTag(tag: string): { plugin: string; version: string; 
     version,
     isPrerelease: version.includes("-"),
   };
-}
-
-function extractFrontmatter(markdown: string): Record<string, unknown> | null {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
-  const body = match?.[1];
-  if (!body) return null;
-  return YAML.parse(body) as Record<string, unknown>;
 }
 
 function escapeRegExp(value: string): string {
@@ -70,8 +64,12 @@ export function verifyPluginVersionSync(
       if (!entry.isDirectory()) continue;
       const skillMdPath = path.join(skillsDir, entry.name, "SKILL.md");
       if (!fs.existsSync(skillMdPath)) continue;
-      const fm = extractFrontmatter(fs.readFileSync(skillMdPath, "utf8"));
-      const meta = (fm?.metadata as Record<string, unknown> | undefined) ?? {};
+      const parsed = parseMarkdownFrontmatter(fs.readFileSync(skillMdPath, "utf8"));
+      const rawMetadata = parsed?.meta.metadata;
+      const meta =
+        rawMetadata && typeof rawMetadata === "object"
+          ? (rawMetadata as Record<string, unknown>)
+          : {};
       const skillVersion = typeof meta.version === "string" ? meta.version : undefined;
       if (skillVersion !== expectedVersion) {
         errors.push(`skills/${entry.name}/SKILL.md metadata.version "${skillVersion ?? "missing"}" !== "${expectedVersion}"`);
@@ -94,24 +92,24 @@ export function verifyPluginVersionSync(
 }
 
 function main(): void {
-  const args = process.argv.slice(2);
-  let plugin: string | undefined;
-  let version: string | undefined;
+  const rawArgs = process.argv.slice(2);
+  const { values } = parseArgs({
+    args: rawArgs[0] === "--" ? rawArgs.slice(1) : rawArgs,
+    options: {
+      tag: { type: "string" },
+      plugin: { type: "string" },
+      version: { type: "string" },
+    },
+    strict: true,
+  });
 
-  for (let i = 0; i < args.length; i += 1) {
-    const next = args[i + 1];
-    if (args[i] === "--tag" && next) {
-      const parsed = parsePluginTag(next);
-      plugin = parsed.plugin;
-      version = parsed.version;
-      i += 1;
-    } else if (args[i] === "--plugin" && next) {
-      plugin = next;
-      i += 1;
-    } else if (args[i] === "--version" && next) {
-      version = next;
-      i += 1;
-    }
+  let plugin = values.plugin;
+  let version = values.version;
+
+  if (values.tag) {
+    const parsed = parsePluginTag(values.tag);
+    plugin = parsed.plugin;
+    version = parsed.version;
   }
 
   if (!plugin || !version) {
