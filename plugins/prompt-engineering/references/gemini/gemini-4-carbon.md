@@ -5,7 +5,7 @@ covers: gemini-4-carbon role, speed profile, thinking_level support/defaults, an
 
 # Google Gemini 4 Carbon (`gemini-4-carbon`)
 
-Load alongside [gemini/core.md](core.md) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
+Load alongside `gemini/core.md` (from `SKILL.md`) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
 
 ## 1. Model Profile & Thinking Defaults `[Vendor]`
 

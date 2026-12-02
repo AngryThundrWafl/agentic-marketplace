@@ -5,7 +5,7 @@ covers: gpt-6.1-terra workload profile, visual reasoning, document parsing, tech
 
 # OpenAI GPT-6.1 Terra (`gpt-6.1-terra`)
 
-Load alongside [openai/core.md](core.md) for shared GPT-6 context limits, `developer`-first prompt caching, static `previous_response_id` prefixes, and `text.format` structured outputs.
+Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limits, `developer`-first prompt caching, static `previous_response_id` prefixes, and `text.format` structured outputs.
 
 ## 1. Model Profile & Effort Defaults `[Vendor]`
 

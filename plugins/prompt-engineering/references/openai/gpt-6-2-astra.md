@@ -5,7 +5,7 @@ covers: gpt-6.2-astra workload profile, reasoning.effort support/defaults, liter
 
 # OpenAI GPT-6.2 Astra (`gpt-6.2-astra`)
 
-Load alongside [openai/core.md](core.md) for shared GPT-6 context limits, `developer`-first prompt caching, static `previous_response_id` prefixes, and `text.format` structured outputs.
+Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limits, `developer`-first prompt caching, static `previous_response_id` prefixes, and `text.format` structured outputs.
 
 ## 1. Model Profile & Effort Defaults `[Vendor]`
 

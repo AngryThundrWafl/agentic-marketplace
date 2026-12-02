@@ -2,7 +2,7 @@
 name: prompt-creator
 description: Designs, tunes, ports, and tests prompts and system prompts for Claude (Fable, Opus, Sonnet, Haiku), OpenAI (GPT-6.2 Astra/Sol, GPT-6.1 Terra, GPT-6 Luna), Google Gemini (Gemini 4, Gemini 3.8 Flash), and open-weight models (DeepSeek-R1, Qwen3, gpt-oss, Llama, Inkling), returning a versioned spec, prompt, runtime settings, and test cases. Use when writing a new prompt, improving or debugging an existing one, or migrating a prompt between models.
 metadata:
-  version: "1.8.1"
+  version: "1.8.2"
 ---
 
 # Prompt Creator

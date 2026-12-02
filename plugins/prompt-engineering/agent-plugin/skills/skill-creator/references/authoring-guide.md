@@ -45,7 +45,7 @@ Start `SKILL.md` (exact uppercase filename) on line 1 with `---`, a YAML mapping
 
 ## Step 5: Validate
 
-1. Run every check in [checklist.md](checklist.md) against the target skill directory.
+1. Run every check in `references/checklist.md` (loaded from `SKILL.md`) against the target skill directory.
 2. Run `skills-ref validate ./skills/<skill-name>` (if installed) and any host repository/plugin validator.
 3. When modifying a shipped plugin skill, bump `version` consistently across `SKILL.md` `metadata.version` and host plugin/catalog manifests so harnesses refresh cached packages.
 

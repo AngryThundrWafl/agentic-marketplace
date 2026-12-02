@@ -5,7 +5,7 @@ covers: gemini-4-argon role, speed profile, thinking_level support/defaults, and
 
 # Google Gemini 4 Argon (`gemini-4-argon`)
 
-Load alongside [gemini/core.md](core.md) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
+Load alongside `gemini/core.md` (from `SKILL.md`) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
 
 ## 1. Model Profile & Thinking Defaults `[Vendor]`
 
