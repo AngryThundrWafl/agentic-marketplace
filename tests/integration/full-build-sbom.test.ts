@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { runFullBuild } from "../build/cli.ts";
-import { createTempDirTracker, REPO_ROOT } from "./helpers/test-utils.ts";
+import { runFullBuild } from "../../build/cli.ts";
+import { createTempDirTracker, REPO_ROOT } from "../helpers/test-utils.ts";
 
 const temp = createTempDirTracker();
 

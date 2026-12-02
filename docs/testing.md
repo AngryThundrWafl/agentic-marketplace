@@ -4,6 +4,8 @@
 
 Validation MUST operate at multiple levels in CI. A check not run in CI does not exist.
 
+- **Layout:** Unit and adapter emit/verify suites are co-located with source modules as `build/**/*.test.ts` (`corepack pnpm test:unit`); cross-cutting full-build E2E, live harness CLI behavioral suites, eval mock tests, shared helpers, fixtures, and sandbox scripts live under `tests/` (`corepack pnpm test:integration`).
+
 1. **Source validation:** Closed `plugin.json` schema (`additionalProperties: false`), Agent Skills frontmatter & budgets, `mcp.json` schema + forbidden `PLUGIN_ROOT`/`PLUGIN_DATA` env keys, path containment, dependency declarations, `meta.json` & capability schemas, and secrets scan. Collect all errors per plugin rather than aborting on the first.
 2. **Structural output validation:** Emitted directory layout per `packageFormat`, manifest validity, reference integrity (every referenced file exists in `dist/<plugin>/<target>/`), intra-package and target-namespace duplicate identity checks, unsupported-field detection, `compatibility.json` schema validity, and permission-matrix verification.
 3. **Golden tests:** Version-pinned fixtures per adapter covering happy paths, variable rewrites (`${PLUGIN_ROOT}`), permission-matrix fail-closed cases, unmapped tool/model errors, optional omissions, and required-component failures.

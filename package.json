@@ -10,6 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run build/",
+    "test:integration": "vitest run tests/integration/",
     "validate:plugins": "node --experimental-strip-types build/validate-plugins.ts",
     "build": "node --experimental-strip-types build/cli.ts",
     "publish:npm": "node --experimental-strip-types build/publish.ts",

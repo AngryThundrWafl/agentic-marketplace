@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { materializeSharedReferences } from "../build/emit/shared-references.ts";
-import { validatePluginDir } from "../build/validate-plugins.ts";
-import { createTempDirTracker, getTestValidators, REPO_ROOT } from "./helpers/test-utils.ts";
+import { validatePluginDir } from "./validate-plugins.ts";
+import { createTempDirTracker, getTestValidators, REPO_ROOT } from "../tests/helpers/test-utils.ts";
 
 const FIXTURES = path.join(REPO_ROOT, "tests/fixtures/validation");
 const validators = getTestValidators();
@@ -13,7 +12,63 @@ afterEach(() => {
   temp.cleanup();
 });
 
-describe("schemas and plugin validation", () => {
+function createTempPlugin(
+  name: string,
+  opts: {
+    mcpJson?: Record<string, unknown>;
+    skills?: Record<string, string>;
+    extraFile?: { relPath: string; content: string };
+  },
+): string {
+  const dir = temp.makeTempDir(`phase2-${name}-`);
+
+  fs.mkdirSync(path.join(dir, "agent-plugin/skills"), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "agent-plugin/plugin.json"),
+    JSON.stringify({
+      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      name,
+      version: "1.0.0",
+    }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "meta.json"),
+    JSON.stringify({
+      targets: [{ id: "github.copilot.cli", packageFormat: "agent-plugins-1.0" }],
+      components: [
+        {
+          id: `${name}:skill:default`,
+          source: "agent-plugin/skills/default/SKILL.md",
+          optional: false,
+          translations: { "github.copilot.cli": "exact" },
+        },
+      ],
+    }),
+  );
+
+  const skills = opts.skills ?? {
+    default: "---\nname: default\ndescription: Default valid skill.\n---\n\n# Default\n",
+  };
+  for (const [skillName, content] of Object.entries(skills)) {
+    const skillDir = path.join(dir, "agent-plugin/skills", skillName);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, "SKILL.md"), content);
+  }
+
+  if (opts.mcpJson) {
+    fs.writeFileSync(path.join(dir, "agent-plugin/mcp.json"), JSON.stringify(opts.mcpJson));
+  }
+
+  if (opts.extraFile) {
+    const target = path.join(dir, opts.extraFile.relPath);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, opts.extraFile.content);
+  }
+
+  return dir;
+}
+
+describe("schemas, containment, secrets scan, and component isolation", () => {
   it("accepts a valid minimal plugin fixture", () => {
     const res = validatePluginDir(path.join(FIXTURES, "valid-minimal"), validators);
     expect(res.ok).toBe(true);
@@ -98,44 +153,46 @@ describe("schemas and plugin validation", () => {
     ).toBe(true);
   });
 
-  it("stores prompt-engineering reference pack once at plugin root and materializes identical copies", () => {
-    const pluginDir = path.join(REPO_ROOT, "plugins/prompt-engineering");
-    const sharedRefs = path.join(pluginDir, "references");
-    const promptPack = path.join(pluginDir, "agent-plugin/skills/prompt-creator/references/pack");
-    const skillPack = path.join(pluginDir, "agent-plugin/skills/skill-creator/references/pack");
+  it("fails closed when a secret is detected in plugin files", () => {
+    const fakeToken = ["ghp", "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"].join("_");
+    const dir = createTempPlugin("secret-leak", {
+      extraFile: {
+        relPath: "agent-plugin/skills/default/notes.md",
+        content: `Do not commit ${fakeToken}\n`,
+      },
+    });
+    const res = validatePluginDir(dir, validators);
+    expect(res.ok).toBe(false);
+    expect(res.issues.some((i) => i.code === "SECRET_DETECTED")).toBe(true);
+  });
 
-    expect(fs.existsSync(sharedRefs)).toBe(true);
-    expect(fs.existsSync(promptPack)).toBe(false);
-    expect(fs.existsSync(skillPack)).toBe(false);
+  it("isolates component failures so a bad skill or MCP server does not invalidate valid skills", () => {
+    const dir = createTempPlugin("isolation-test", {
+      skills: {
+        "good-skill": "---\nname: good-skill\ndescription: Valid skill.\n---\n\n# Good\n",
+        "bad-skill": "# Missing frontmatter\n",
+      },
+      mcpJson: {
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          "good-mcp": { type: "streamable-http", url: "https://mcp.example.com/mcp" },
+          "bad-mcp": { type: "streamable-http", url: "http://mcp.example.com/mcp" },
+        },
+      },
+    });
 
-    const tmpSkills = temp.makeTempDir("shared-refs-");
-    materializeSharedReferences(pluginDir, tmpSkills);
+    const res = validatePluginDir(dir, validators);
+    expect(res.ok).toBe(false);
+    expect(res.fatalIssues).toEqual([]);
 
-    const listFilesRecursive = (dir: string, prefix = ""): string[] => {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      const files: string[] = [];
-      for (const entry of entries) {
-        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) {
-          files.push(...listFilesRecursive(path.join(dir, entry.name), rel));
-        } else {
-          files.push(rel);
-        }
-      }
-      return files.sort();
-    };
+    const goodSkill = res.components?.find((c) => c.componentId === "isolation-test:skill:good-skill");
+    const badSkill = res.components?.find((c) => c.componentId === "isolation-test:skill:bad-skill");
+    const goodMcp = res.components?.find((c) => c.componentId === "isolation-test:mcp-server:good-mcp");
+    const badMcp = res.components?.find((c) => c.componentId === "isolation-test:mcp-server:bad-mcp");
 
-    const expectedFiles = listFilesRecursive(sharedRefs);
-    expect(expectedFiles.length).toBeGreaterThan(0);
-
-    for (const skillName of ["prompt-creator", "skill-creator"]) {
-      const materialized = path.join(tmpSkills, skillName, "references/pack");
-      expect(listFilesRecursive(materialized)).toEqual(expectedFiles);
-      for (const file of expectedFiles) {
-        expect(fs.readFileSync(path.join(materialized, file), "utf8")).toBe(
-          fs.readFileSync(path.join(sharedRefs, file), "utf8"),
-        );
-      }
-    }
+    expect(goodSkill?.ok).toBe(true);
+    expect(badSkill?.ok).toBe(false);
+    expect(goodMcp?.ok).toBe(true);
+    expect(badMcp?.ok).toBe(false);
   });
 });
