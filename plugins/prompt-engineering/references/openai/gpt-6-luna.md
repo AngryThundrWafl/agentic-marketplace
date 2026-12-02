@@ -5,7 +5,7 @@ covers: gpt-6-luna high-volume structured extraction, classification, transforma
 
 # OpenAI GPT-6 Luna (`gpt-6-luna`)
 
-Load alongside [openai/core.md](core.md) for shared GPT-6 context limits, `developer`-first prompt caching, and `text.format` structured outputs.
+Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limits, `developer`-first prompt caching, and `text.format` structured outputs.
 
 ## 1. Model Profile & Effort Defaults `[Vendor]`
 

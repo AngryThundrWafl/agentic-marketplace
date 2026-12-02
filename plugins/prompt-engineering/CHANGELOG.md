@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.2 (2026-12-02)
+- Removed 2-hop markdown links from `skills/skill-creator/references/authoring-guide.md` (`checklist.md`) and shared model cards (`references/gemini/gemini-4-*.md`, `references/openai/gpt-6-*.md` → `core.md`) so all companion guides and model cards remain strict 0-hop leaf nodes routed from `SKILL.md`.
+
 ## 1.8.1 (2026-12-01)
 - Fixed Gemini 4 `thinking_level` range in `references/shared/overlap-and-porting.md` from `minimal`–`high` to `low`–`xhigh` so it matches `references/gemini/core.md`, `references/gemini/gemini-4-hydrogen.md`, and `references/shared/model-delta-matrix.md`.
 - Updated stale pre-v1.8.0 numeric file references in `SOURCES.md` and `references/claude/templates.md` to current family paths, and fixed the skipped section numbering in `references/claude/core.md` (`## 1.`–`## 7.`).

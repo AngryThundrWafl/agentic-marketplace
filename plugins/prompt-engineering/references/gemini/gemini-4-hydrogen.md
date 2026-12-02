@@ -5,7 +5,7 @@ covers: gemini-4-hydrogen role, speed profile, thinking_level validation (400 ru
 
 # Google Gemini 4 Hydrogen (`gemini-4-hydrogen`)
 
-Load alongside [gemini/core.md](core.md) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
+Load alongside `gemini/core.md` (from `SKILL.md`) for shared Gemini 4 context limits, `thought_signature` continuity, ignored sampling parameters, and prompt structure.
 
 ## 1. Model Profile & Thinking Defaults `[Vendor]`
 
