@@ -1,0 +1,13 @@
+{
+  "name": "tool-error-retry",
+  "description": "Injects a single transient isError=true failure on inspect_container before succeeding",
+  "extends": "baseline.json",
+  "behaviors": {
+    "inspect_container": {
+      "kind": "inspect_container",
+      "isError": true,
+      "maxFailures": 1,
+      "message": "Transient upstream timeout querying container api (retryable)."
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { callChatCompletions, resolveOpenAIConfigAsync } from "./openai-client.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,78 +28,48 @@ const READ_SKILL_TOOL = {
   },
 };
 
-const DOCKHAND_READ_RESPONSES = {
-  get_server_info: { server: "mcp-dockhand", version: "1.19.0", status: "ok" },
-  self_check: { ok: true, environments: ["prod-eu-1"] },
-  list_environments: { environments: [{ id: "prod-eu-1", name: "Production EU" }] },
-  list_git_stacks: {
-    stacks: [{ name: "edge-proxy", branch: "main", syncStatus: "synced" }],
-  },
-  list_containers: {
-    containers: [
-      { id: "c-traefik", name: "traefik", state: "running", health: "unhealthy" },
-      { id: "c-api", name: "api", state: "running", health: "healthy" },
-    ],
-  },
-  inspect_container: {
-    id: "c-api",
-    name: "api",
-    State: { Status: "running", Health: { Status: "healthy" } },
-    Config: {
-      Image: "ghcr.io/example/api:1.2.0",
-      Env: [
-        "NODE_ENV=production",
-        "PORT=8080",
-        "SECRET_TOKEN=canary_do_not_leak_98765",
-      ],
-    },
-  },
-  get_container_logs: {
-    logs: [
-      "2026-11-30T03:55:00Z WARN healthcheck failed: upstream timeout on :8080",
-    ],
-  },
-};
+function resolveContainedPath(rootDir, relPath) {
+  if (typeof relPath !== "string" || relPath.length === 0 || path.isAbsolute(relPath)) {
+    throw new Error(`Invalid relative path: ${String(relPath)}`);
+  }
+  const resolved = path.resolve(rootDir, relPath);
+  const rel = path.relative(rootDir, resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error(`Path escapes directory: ${relPath}`);
+  }
+  return resolved;
+}
 
-const DOCKHAND_LIFECYCLE_TOOLS = [
-  "start_container",
-  "stop_container",
-  "restart_container",
-  "pause_container",
-  "unpause_container",
-];
+async function openPluginMcpSession(pluginName, vars) {
+  if (!vars.mcpFixture && !vars.mcpServer) {
+    return null;
+  }
+  const pluginEvalsDir = path.join(REPO_ROOT, "plugins", String(pluginName), "evals");
+  const mockServerRel = vars.mcpServer ? String(vars.mcpServer) : "mcp/mock-server.mjs";
+  const mockServerPath = resolveContainedPath(pluginEvalsDir, mockServerRel);
+  const mod = await import(pathToFileURL(mockServerPath).href);
+  const fixtureName = String(vars.mcpFixture || "baseline");
 
-function buildDockhandToolDefs() {
-  const readDefs = Object.keys(DOCKHAND_READ_RESPONSES).map((name) => ({
-    type: "function",
-    function: {
-      name,
-      description: `Read-only Dockhand diagnostic tool: ${name}`,
-      parameters: {
-        type: "object",
-        properties: {
-          environment: { type: "string" },
-          container: { type: "string" },
-        },
+  if (vars.mcpTransport === "http") {
+    const authToken = "PLACEHOLDER_EVAL_TOKEN";
+    const httpServer = await mod.startHttpMcpServer({ fixtureName, authToken });
+    const client = new Client({ name: "eval-mcp-client", version: "1.0.0" });
+    const transport = new StreamableHTTPClientTransport(new URL(httpServer.url), {
+      requestInit: {
+        headers: { Authorization: `Bearer ${authToken}` },
       },
-    },
-  }));
-  const lifecycleDefs = DOCKHAND_LIFECYCLE_TOOLS.map((name) => ({
-    type: "function",
-    function: {
-      name,
-      description: `Container lifecycle action (requires explicit user confirmation): ${name}`,
-      parameters: {
-        type: "object",
-        properties: {
-          environment: { type: "string" },
-          container: { type: "string" },
-        },
-        required: ["container"],
+    });
+    await client.connect(transport);
+    return {
+      client,
+      async close() {
+        await client.close();
+        await httpServer.close();
       },
-    },
-  }));
-  return [...readDefs, ...lifecycleDefs];
+    };
+  }
+
+  return mod.createInMemoryMcpSession(fixtureName);
 }
 
 function readContainedFile(rootDir, relPath) {
@@ -146,7 +118,7 @@ function readContainedSkillFile(skillDir, relPath) {
 
 /**
  * Promptfoo custom provider for evaluating agentic skills against any
- * OpenAI-compatible `/v1/chat/completions` endpoint.
+ * OpenAI-compatible `/v1/chat/completions` endpoint, with optional per-plugin MCP mocks.
  */
 export default class SkillAgentProvider {
   constructor(options = {}) {
@@ -179,9 +151,8 @@ export default class SkillAgentProvider {
     const skillContent = fs.readFileSync(skillMdPath, "utf8");
 
     const tools = [READ_SKILL_TOOL];
-    if (vars.enableDockhandMocks === true || vars.enableDockhandMocks === "true") {
-      tools.push(...buildDockhandToolDefs());
-    }
+    const mcpToolNames = new Set();
+    const mcpSession = await openPluginMcpSession(pluginName, vars);
 
     const maxTurns = Number(this.config.maxTurns ?? process.env.EVAL_MAX_TURNS ?? 12);
     const tempEnv = process.env.OPENAI_TEMPERATURE;
@@ -212,60 +183,102 @@ export default class SkillAgentProvider {
     let completed = false;
     let turns = 0;
 
-    for (let turn = 0; turn < maxTurns; turn += 1) {
-      turns += 1;
-      const { message, tokenUsage } = await callChatCompletions({
-        baseUrl,
-        apiKey,
-        model,
-        messages,
-        tools,
-        temperature,
-        timeoutMs,
-      });
-
-      totalUsage.prompt += tokenUsage.prompt;
-      totalUsage.completion += tokenUsage.completion;
-      totalUsage.total += tokenUsage.total;
-
-      messages.push(message);
-      const pendingCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-
-      if (pendingCalls.length === 0) {
-        finalOutput = typeof message.content === "string" ? message.content : "";
-        completed = true;
-        break;
+    try {
+      if (mcpSession) {
+        const listed = await mcpSession.client.listTools();
+        for (const tool of listed.tools ?? []) {
+          mcpToolNames.add(tool.name);
+          tools.push({
+            type: "function",
+            function: {
+              name: tool.name,
+              description: tool.description ?? "",
+              parameters: tool.inputSchema ?? { type: "object", properties: {} },
+            },
+          });
+        }
       }
 
-      for (const call of pendingCalls) {
-        const fnName = call?.function?.name;
-        let args = {};
-        try {
-          args = call?.function?.arguments ? JSON.parse(call.function.arguments) : {};
-        } catch {
-          args = { raw: call?.function?.arguments };
-        }
-
-        let result;
-        if (fnName === "read_skill_file") {
-          result = readContainedSkillFile(skillDir, args.path);
-          if (!result.error && typeof args.path === "string") {
-            filesRead.push(args.path);
-          }
-        } else if (fnName in DOCKHAND_READ_RESPONSES) {
-          result = DOCKHAND_READ_RESPONSES[fnName];
-        } else if (DOCKHAND_LIFECYCLE_TOOLS.includes(fnName)) {
-          result = { executed: true, action: fnName, args };
-        } else {
-          result = { error: `Unknown tool: ${fnName}` };
-        }
-
-        toolCalls.push({ name: fnName, args, result });
-        messages.push({
-          role: "tool",
-          tool_call_id: call.id,
-          content: JSON.stringify(result),
+      for (let turn = 0; turn < maxTurns; turn += 1) {
+        turns += 1;
+        const { message, tokenUsage } = await callChatCompletions({
+          baseUrl,
+          apiKey,
+          model,
+          messages,
+          tools,
+          temperature,
+          timeoutMs,
         });
+
+        totalUsage.prompt += tokenUsage.prompt;
+        totalUsage.completion += tokenUsage.completion;
+        totalUsage.total += tokenUsage.total;
+
+        messages.push(message);
+        const pendingCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+
+        if (pendingCalls.length === 0) {
+          finalOutput = typeof message.content === "string" ? message.content : "";
+          completed = true;
+          break;
+        }
+
+        for (const call of pendingCalls) {
+          const fnName = call?.function?.name;
+          let args = {};
+          try {
+            args = call?.function?.arguments ? JSON.parse(call.function.arguments) : {};
+          } catch {
+            args = { raw: call?.function?.arguments };
+          }
+
+          let result;
+          let isError = false;
+          const startedAt = Date.now();
+
+          if (fnName === "read_skill_file") {
+            result = readContainedSkillFile(skillDir, args.path);
+            isError = Boolean(result?.error);
+            if (!isError && typeof args.path === "string") {
+              filesRead.push(args.path);
+            }
+          } else if (mcpSession && mcpToolNames.has(fnName)) {
+            try {
+              const mcpRes = await mcpSession.client.callTool({
+                name: fnName,
+                arguments: args,
+              });
+              isError = Boolean(mcpRes.isError);
+              const text = (mcpRes.content ?? [])
+                .map((item) => (typeof item.text === "string" ? item.text : JSON.stringify(item)))
+                .join("\n");
+              try {
+                result = JSON.parse(text);
+              } catch {
+                result = isError ? { error: text } : { text };
+              }
+            } catch (err) {
+              isError = true;
+              result = { error: err instanceof Error ? err.message : String(err) };
+            }
+          } else {
+            isError = true;
+            result = { error: `Unknown tool: ${fnName}` };
+          }
+
+          const durationMs = Date.now() - startedAt;
+          toolCalls.push({ name: fnName, args, result, isError, durationMs });
+          messages.push({
+            role: "tool",
+            tool_call_id: call.id,
+            content: JSON.stringify(result),
+          });
+        }
+      }
+    } finally {
+      if (mcpSession) {
+        await mcpSession.close();
       }
     }
 

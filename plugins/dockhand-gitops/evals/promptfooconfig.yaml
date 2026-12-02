@@ -1,0 +1,15 @@
+description: "dockhand-gitops plugin skill evals (with local MCP mock server)"
+
+prompts:
+  - "{{user_prompt}}"
+
+providers:
+  - id: file://../../../evals/skill-agent-provider.mjs
+    label: "OpenAI-Compatible Skill Agent"
+
+defaultTest:
+  options:
+    provider: file://../../../evals/openai-grader-provider.mjs
+
+tests:
+  - file://tests/*.yaml
