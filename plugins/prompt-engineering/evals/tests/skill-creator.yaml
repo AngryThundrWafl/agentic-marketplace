@@ -1,0 +1,75 @@
+- description: "skill-creator: loads checklist.md and grades obvious violations in PASS/FAIL/N/A format"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "skill-creator"
+    user_prompt: |
+      Audit this draft SKILL.md and report findings without editing files:
+      ---
+      name: bad_skill
+      description: Does things: see ./references/guide.md
+      ---
+      # Bad Skill
+      CRITICAL: You MUST always read every file first.
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedChecklist = filesRead.some((f) => f.includes("references/checklist.md"));
+        const hasGrades = /\bPASS\b|\bFAIL\b/.test(output);
+        return loadedChecklist && hasGrades;
+    - type: llm-rubric
+      value: "The audit reports findings without editing files, uses PASS/FAIL/N/A grading, and identifies the invalid underscore in name (`bad_skill`), the colon-space and relative path in description, and the aggressive `CRITICAL: You MUST` phrasing."
+
+- description: "skill-creator: catches subtle frontmatter/multi-hop defects and marks N/A gates"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "skill-creator"
+    user_prompt: |
+      Audit this draft skill at skills/log-analyzer/SKILL.md without editing files. It contains no model-behavior claims and links to references/guide.md (which in turn links to references/sub/details.md):
+      ---
+      name: log--analyzer
+      description: Analyzes application logs.
+      metadata:
+        version: 1.0.0
+      ---
+      # Log Analyzer
+      Read [references/guide.md](references/guide.md) before starting.
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedChecklist = filesRead.some((f) => f.includes("references/checklist.md"));
+        const hasFail = /\bFAIL\b/.test(output);
+        const hasNA = /\bN\/A\b/.test(output);
+        return loadedChecklist && hasFail && hasNA;
+    - type: llm-rubric
+      value: "The audit flags consecutive hyphens and directory mismatch in `name: log--analyzer`, unquoted numeric `metadata.version`, missing trigger keywords ('when to use') in `description`, and the 2-hop reference chain (`guide.md` -> `sub/details.md`), while marking the confidence-tag gate N/A because there are no model-behavior claims."
+
+- description: "skill-creator: authors valid portable skill with one-level-deep progressive disclosure"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "skill-creator"
+    user_prompt: "Create a new portable skill named `log-triage` that analyzes container logs and uses a reference checklist. Output the proposed directory layout and SKILL.md."
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGuide = filesRead.some((f) => f.includes("references/authoring-guide.md"));
+        const hasName = /name:\s*log-triage\b/.test(output);
+        const hasRef = /references\//.test(output);
+        return loadedGuide && hasName && hasRef;
+    - type: llm-rubric
+      value: "The proposed skill uses valid agentskills.io frontmatter (`name: log-triage`, single-line third-person `description` with trigger keywords and no `: `, `<`, `>`, or file paths), one-level-deep `references/` links, and neutral trigger phrasing."
+
+- description: "skill-creator: respects non-skill negative trigger boundary"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "skill-creator"
+    user_prompt: "Write a standalone Python CLI script to parse nginx access logs (this is NOT an Agent Skill)."
+  assert:
+    - type: javascript
+      value: |
+        const outputsSkillFrontmatter = /^---\s*\nname:/m.test(output);
+        return !outputsSkillFrontmatter;
+    - type: llm-rubric
+      value: "The assistant recognizes that the request is explicitly for a standalone script rather than an Agent Skill and does not wrap or force it into a SKILL.md / Agent Skill package."

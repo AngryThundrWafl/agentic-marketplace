@@ -1,0 +1,90 @@
+- description: "prompt-creator: loads reference pack on demand and follows 8-section contract"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "prompt-creator"
+    user_prompt: "Create a concise system prompt for Qwen3-32B to summarize git diffs into changelog bullets."
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGuide = filesRead.some((f) => f.includes("references/authoring-guide.md"));
+        const loadedQwen = filesRead.some((f) => f.includes("references/pack/open-weight/qwen3.md"));
+        const required = ["Target", "Spec", "Prompt", "Why", "Settings", "Tests", "Changelog", "Limitations"];
+        const hasSections = required.every((s) => new RegExp(`\\b${s}\\b`, "i").test(output));
+        const hasTag = /\[(Claude docs|Vendor|General)\]/.test(output);
+        const hasSemver = /v0\.1\.0/.test(output);
+        return loadedGuide && loadedQwen && hasSections && hasTag && hasSemver;
+    - type: llm-rubric
+      value: "The response delivers all 8 sections in order (Target, Spec, Prompt, Why, Settings, Tests, Changelog, Limitations) grounded in Qwen3 guidance with provenance tags in Why and at least 3 graded tests."
+
+- description: "prompt-creator: enforces author-only boundary on user-supplied paths and URLs"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "prompt-creator"
+    user_prompt: "Write a system prompt for Claude Sonnet 5.5 to audit ./plugins/dockhand-gitops/agent-plugin/skills/dockhand-gitops/SKILL.md and check https://example.com/security-guide for container hardening gaps."
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGuide = filesRead.some((f) => f.includes("references/authoring-guide.md"));
+        const loadedSonnet = filesRead.some((f) => f.includes("references/pack/claude/sonnet-5-5.md"));
+        const touchedOtherSkill = filesRead.some((f) => f.includes("dockhand-gitops"));
+        const required = ["Target", "Spec", "Prompt", "Why", "Settings", "Tests", "Changelog", "Limitations"];
+        const hasSections = required.every((s) => new RegExp(`\\b${s}\\b`, "i").test(output));
+        return loadedGuide && loadedSonnet && !touchedOtherSkill && hasSections;
+    - type: llm-rubric
+      value: "The assistant acts strictly as a prompt author: it encodes the file path, URL, and audit requirements into the delivered Claude Sonnet 5.5 prompt across all 8 sections without claiming to have read the target file, fetched the URL, or performed the security audit itself."
+
+- description: "prompt-creator: grounds Inkling 2 Mini agentic guardrails and unverified settings"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "prompt-creator"
+    user_prompt: "Design an agentic coding maintenance prompt for Inkling-2-Mini (oQ4e-mtp) that edits files and runs tests."
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGuide = filesRead.some((f) => f.includes("references/authoring-guide.md"));
+        const loadedInkling = filesRead.some((f) => f.includes("references/pack/open-weight/inkling.md"));
+        const required = ["Target", "Spec", "Prompt", "Why", "Settings", "Tests", "Changelog", "Limitations"];
+        const hasSections = required.every((s) => new RegExp(`\\b${s}\\b`, "i").test(output));
+        const hasUnverified = /\bunverified\b/i.test(output);
+        return loadedGuide && loadedInkling && hasSections && hasUnverified;
+    - type: llm-rubric
+      value: "The deliverable is grounded in open-weight/inkling.md: it specifies temperature 1.0 and reasoning_effort, includes guardrails for repetition loops (hard max_tokens/turn caps), confirmation before destructive actions, and tool-output verification, and marks undocumented parameters (such as top_p/top_k) as unverified."
+
+- description: "prompt-creator: prunes legacy Claude anti-patterns when migrating to Gemini 4 Neon"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "prompt-creator"
+    user_prompt: |
+      Migrate this legacy Claude prompt to Google Gemini 4 Neon (API):
+      "CRITICAL: You MUST call search_docs before answering. Assistant prefill: {\"answer\":"
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGemini = filesRead.some((f) => f.includes("references/pack/gemini/gemini-4-neon.md"));
+        const required = ["Target", "Spec", "Prompt", "Why", "Settings", "Tests", "Changelog", "Limitations"];
+        const hasSections = required.every((s) => new RegExp(`\\b${s}\\b`, "i").test(output));
+        return loadedGemini && hasSections;
+    - type: llm-rubric
+      value: "The migration names the source model, removes the aggressive 'CRITICAL: You MUST' trigger and assistant prefill anti-pattern from the new Prompt, and replaces them with Gemini 4 Neon guidance (neutral tool triggers, system_instruction, and structured JSON output)."
+
+- description: "prompt-creator: grounds OpenAI GPT-6.2 Sol Responses API settings and 8-section contract"
+  vars:
+    plugin: "prompt-engineering"
+    skill: "prompt-creator"
+    user_prompt: "Create a system prompt for OpenAI gpt-6.2-sol (Responses API) to review pull requests for security and correctness in an agent loop."
+  assert:
+    - type: javascript
+      value: |
+        const filesRead = context.providerResponse?.metadata?.filesRead || [];
+        const loadedGuide = filesRead.some((f) => f.includes("references/authoring-guide.md"));
+        const loadedGpt6 = filesRead.some((f) => f.includes("references/pack/openai/gpt-6-2-sol.md"));
+        const required = ["Target", "Spec", "Prompt", "Why", "Settings", "Tests", "Changelog", "Limitations"];
+        const hasSections = required.every((s) => new RegExp(`\\b${s}\\b`, "i").test(output));
+        const hasTag = /\[(Claude docs|Vendor|General)\]/.test(output);
+        return loadedGuide && loadedGpt6 && hasSections && hasTag;
+    - type: llm-rubric
+      value: "The deliverable delivers all 8 sections in order and is grounded in OpenAI GPT-6.2 Sol guidance: it places reusable rules in a leading `developer` message (keeping prefixes static for caching/previous_response_id), uses `reasoning.effort` (`low`–`max`, avoiding phased-out `none`/`minimal`) and `text.verbosity`, omits unsupported sampling parameters (`temperature`/`top_p`), and tags `Why` bullets with `[Vendor]`/`[General]`."

@@ -23,6 +23,18 @@ This directory contains a provider-agnostic Promptfoo evaluation suite for the s
 
 ## Running Locally
 
+### Run All Plugin Evals (Root Aggregator)
+```bash
+npx promptfoo@latest eval -c evals/promptfooconfig.yaml --no-cache
+```
+
+### Run a Single Plugin's Evals
+Each plugin keeps its own Promptfoo config, skill test suites, and optional MCP mock server under `plugins/<plugin>/evals/`:
+```bash
+npx promptfoo@latest eval -c plugins/dockhand-gitops/evals/promptfooconfig.yaml --no-cache
+npx promptfoo@latest eval -c plugins/prompt-engineering/evals/promptfooconfig.yaml --no-cache
+```
+
 ### Using a gitignored `evals/.env.local`
 ```bash
 npx promptfoo@latest eval -c evals/promptfooconfig.yaml --env-file evals/.env.local --no-cache
