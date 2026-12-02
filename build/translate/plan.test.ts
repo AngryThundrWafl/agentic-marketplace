@@ -1,14 +1,14 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { normalizePlugin } from "../build/model/normalize.ts";
-import { generateCompatibilityReport, renderCompatibilityMarkdown } from "../build/translate/compatibility.ts";
-import { buildTranslationPlan } from "../build/translate/plan.ts";
+import { normalizePlugin } from "../model/normalize.ts";
+import { generateCompatibilityReport, renderCompatibilityMarkdown } from "./compatibility.ts";
+import { buildTranslationPlan } from "./plan.ts";
 import {
   getTestRegistry,
   getTestValidators,
   readPluginVersion,
   REPO_ROOT,
-} from "./helpers/test-utils.ts";
+} from "../../tests/helpers/test-utils.ts";
 
 const validators = getTestValidators();
 const registry = getTestRegistry();

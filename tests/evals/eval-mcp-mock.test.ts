@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 // @ts-expect-error -- untyped ESM module
-import SkillAgentProvider from "../evals/skill-agent-provider.mjs";
+import SkillAgentProvider from "../../evals/skill-agent-provider.mjs";
 import {
   createInMemoryMcpSession,
   loadFixture,
   startHttpMcpServer,
 // @ts-expect-error -- untyped ESM module
-} from "../plugins/dockhand-gitops/evals/mcp/mock-server.mjs";
+} from "../../plugins/dockhand-gitops/evals/mcp/mock-server.mjs";
 
 const cleanups: Array<() => Promise<void>> = [];
 

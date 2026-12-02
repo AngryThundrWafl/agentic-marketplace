@@ -8,8 +8,9 @@ Run verification from the repository root with `corepack pnpm` so workspace tool
 
 - **Full gate (run before reporting code, schema, or plugin changes done):** `corepack pnpm release-gate` — runs `typecheck`, `test`, `validate:plugins`, and `build` in sequence so generated `marketplaces/` stays in sync.
 - **Typecheck:** `corepack pnpm typecheck` (`tsc --noEmit`).
-- **Full test suite:** `corepack pnpm test` (`vitest run`, 11 files) — invokes globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests.
-- **Single test file:** `corepack pnpm test tests/<file>.test.ts` (omit `--`, because passing `--` makes Vitest run all 11 files instead of filtering).
+- **Full test suite:** `corepack pnpm test` (`vitest run`, 21 files) — runs unit tests under `build/**/*.test.ts` plus integration/eval suites under `tests/` (invoking globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests).
+- **Unit / integration subsets:** `corepack pnpm test:unit` (`vitest run build/`, fast unit & emit/verify tests without live CLIs) and `corepack pnpm test:integration` (`vitest run tests/integration/`, live CLI behavioral & full-build E2E tests).
+- **Single test file:** `corepack pnpm test <path/to/file.test.ts>` (e.g., `corepack pnpm test build/sandbox/runner.test.ts` or `corepack pnpm test tests/integration/cli-behavioral.test.ts`; omit `--`, because passing `--` makes Vitest run all files instead of filtering).
 - **Plugin validation:** `corepack pnpm validate:plugins` — checks fixtures and `plugins/*` schemas, MCP rules, secrets, and symlink containment.
 - **Build & catalog generation:** `corepack pnpm build` — emits gitignored `dist/<plugin>/<target>/` artifacts and regenerates committed `marketplaces/.claude-plugin/marketplace.json` and `marketplaces/catalog.json`.
 - **Antigravity manifest validation:** `agy plugin validate ./plugins/<plugin>/agent-plugin` (or `./plugins/<plugin>/overrides/google.antigravity.app`, rather than the authoring root `./plugins/<plugin>`).
@@ -29,7 +30,8 @@ This monorepo separates authoring source, portable Agent Plugins 1.0.0 packages,
 - `build/adapters/<target>/` — reusable target translators (`github.copilot.cli`, `anthropic.claude-code.cli`, `google.antigravity.app`, `opencode.opencode.cli`, `earendil.pi.package`) and 4-column `permissions.md` matrices (`Canonical Permission | Privilege Level | Native Mapping | Enforcement Notes`). Contract: [docs/harnesses.md](docs/harnesses.md).
 - `capabilities/` — `harnesses.yaml`, `features.yaml`, and `evidence/*.json`. Contract: [docs/harnesses.md](docs/harnesses.md).
 - `schemas/` — pinned Agent Plugins 1.0.0 schemas (`plugin.schema.json`, `mcp.schema.json`) and `schemas/internal/`.
-- `tests/` — Vitest suites (`*.test.ts`), `fixtures/`, and `sandbox/`. Contract: [docs/testing.md](docs/testing.md).
+- `build/**/*.test.ts` — co-located unit and adapter emit/verify Vitest suites alongside their source modules.
+- `tests/` — cross-cutting integration suites (`integration/*.test.ts`), eval mock tests (`evals/*.test.ts`), shared `helpers/`, `fixtures/`, and `sandbox/`. Contract: [docs/testing.md](docs/testing.md).
 - `evals/` — provider-agnostic Promptfoo skill evaluation suite (`promptfooconfig.yaml`, `skill-agent-provider.mjs`, `openai-grader-provider.mjs`). Guide: [evals/README.md](evals/README.md).
 - Full boundaries & invariants: [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md), [docs/releases.md](docs/releases.md).
 
@@ -53,5 +55,5 @@ Request explicit user confirmation before any destructive, hard-to-reverse, or e
 ## Final Checklist
 
 1. Keep edits inside the requested scope and follow the three-roots separation (`plugins/<name>/`, `plugins/<name>/agent-plugin/`, `dist/<plugin>/<target>/`).
-2. Verify single tests with `corepack pnpm test tests/<file>.test.ts` (no `--`).
+2. Verify single tests with `corepack pnpm test <path/to/file.test.ts>` (no `--`).
 3. Pass `corepack pnpm release-gate` before reporting code, schema, or plugin changes done.

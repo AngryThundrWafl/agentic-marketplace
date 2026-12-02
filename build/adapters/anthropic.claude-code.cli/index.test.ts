@@ -1,10 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ClaudeCodeCliAdapter } from "../build/adapters/anthropic.claude-code.cli/index.ts";
-import { normalizePlugin } from "../build/model/normalize.ts";
-import { buildSandboxDockerArgs } from "../build/sandbox/runner.ts";
-import { createTempDirTracker, getTestRegistry, getTestValidators } from "./helpers/test-utils.ts";
+import { ClaudeCodeCliAdapter } from "./index.ts";
+import { normalizePlugin } from "../../model/normalize.ts";
+import {
+  createTempDirTracker,
+  getTestRegistry,
+  getTestValidators,
+  REPO_ROOT,
+} from "../../../tests/helpers/test-utils.ts";
 
 const validators = getTestValidators();
 const registry = getTestRegistry();
@@ -14,21 +18,27 @@ afterEach(() => {
   temp.cleanup();
 });
 
-describe("canonical hooks, overrides, and sandbox profile", () => {
-  it("constructs rootless OCI sandbox args with --network=none, --read-only, CPU, memory, and stop-timeout limits", () => {
-    const args = buildSandboxDockerArgs("/tmp/plugin-dist", ["node", "--version"]);
-    expect(args).toContain("--network=none");
-    expect(args).toContain("--read-only");
-    expect(args).toContain("--cpus=1");
-    expect(args).toContain("--memory=1g");
-    expect(args).toContain("node:22-bookworm-slim");
+describe("anthropic.claude-code.cli adapter", () => {
+  it("emits and verifies anthropic.claude-code.cli native layout for dockhand-gitops and prompt-engineering", async () => {
+    const adapter = new ClaudeCodeCliAdapter("working-tree", validators);
+    const outRoot = temp.makeTempDir("phase6-claude-");
 
-    const timedArgs = buildSandboxDockerArgs("/tmp/plugin-dist", ["node", "--version"], { timeoutSeconds: 45 });
-    expect(timedArgs).toContain("--stop-timeout=45");
+    for (const pluginName of ["dockhand-gitops", "prompt-engineering"]) {
+      const pluginDir = path.join(REPO_ROOT, "plugins", pluginName);
+      const plugin = normalizePlugin(pluginDir, validators);
+      const target = plugin.targets.find((t) => t.id === "anthropic.claude-code.cli")!;
+      const plan = adapter.plan(plugin, target, registry);
+      const outDir = path.join(outRoot, pluginName, "anthropic.claude-code.cli");
 
-    expect(() =>
-      buildSandboxDockerArgs("/tmp/plugin-dist", ["node", "--version"], { timeoutSeconds: 0 }),
-    ).toThrow(/timeoutSeconds/);
+      await adapter.emit(plan, pluginDir, outDir);
+      const verifyRes = await adapter.verify(outDir);
+      expect(verifyRes.errors).toEqual([]);
+      expect(verifyRes.ok).toBe(true);
+      expect(fs.existsSync(path.join(outDir, ".claude-plugin/plugin.json"))).toBe(true);
+      expect(fs.existsSync(path.join(outDir, "skills"))).toBe(true);
+    }
+
+    expect(fs.existsSync(path.join(outRoot, "dockhand-gitops/anthropic.claude-code.cli/.mcp.json"))).toBe(true);
   });
 
   it("emits canonical hooks and agents into Claude Code root in an isolated temp fixture", async () => {
@@ -83,8 +93,8 @@ describe("canonical hooks, overrides, and sandbox profile", () => {
     const plugin = normalizePlugin(dir, validators);
     const adapter = new ClaudeCodeCliAdapter("working-tree", validators);
     const plan = adapter.plan(plugin, plugin.targets[0]!, registry, {
-      "hooked-plugin:hook:hooks": "tests/hooks-and-sandbox.test.ts",
-      "hooked-plugin:agent:reviewer": "tests/hooks-and-sandbox.test.ts",
+      "hooked-plugin:hook:hooks": "build/adapters/anthropic.claude-code.cli/index.test.ts",
+      "hooked-plugin:agent:reviewer": "build/adapters/anthropic.claude-code.cli/index.test.ts",
     });
 
     await adapter.emit(plan, dir, outDir);

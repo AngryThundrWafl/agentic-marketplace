@@ -1,14 +1,14 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validatePluginDir } from "../build/validate-plugins.ts";
+import { validatePluginDir } from "../../build/validate-plugins.ts";
 import {
   createIsolatedCliEnv,
   createTempDirTracker,
   getTestValidators,
   readPluginVersion,
   REPO_ROOT,
-} from "./helpers/test-utils.ts";
+} from "../helpers/test-utils.ts";
 
 const validators = getTestValidators();
 const temp = createTempDirTracker();
