@@ -46,7 +46,6 @@ jobs:
 
       - name: Run Promptfoo skill evals
         id: run-evals
-        continue-on-error: true
         env:
           EVAL_PROVIDER: copilot
           EVAL_GRADER_PROVIDER: copilot
@@ -56,10 +55,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
         run: |
-          npx --yes promptfoo@0.120.0 eval \
+          set +e
+          npx --yes promptfoo@0.127.0 eval \
             -c evals/promptfooconfig.yaml \
             --no-cache \
             -o eval-results.json
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then
+            echo "Promptfoo exited with runtime error code $status"
+            exit "$status"
+          fi
 
       - name: Summarize eval results
         if: always()
