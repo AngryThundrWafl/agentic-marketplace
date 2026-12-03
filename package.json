@@ -20,6 +20,7 @@
     "release-gate": "tsc --noEmit && vitest run && node --experimental-strip-types build/validate-plugins.ts && node --experimental-strip-types build/cli.ts"
   },
   "devDependencies": {
+    "@github/copilot-sdk": "^1.0.34",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^22.15.0",
     "ajv": "^8.17.1",

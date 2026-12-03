@@ -1,11 +1,11 @@
-description: "Local provider-agnostic skill evals (aggregates all plugin eval suites)"
+description: "Provider-agnostic skill evals (OpenAI-compatible, Anthropic Claude, and GitHub Copilot)"
 
 prompts:
   - "{{user_prompt}}"
 
 providers:
   - id: file://./skill-agent-provider.mjs
-    label: "OpenAI-Compatible Skill Agent"
+    label: "Skill Agent"
 
 defaultTest:
   options:
