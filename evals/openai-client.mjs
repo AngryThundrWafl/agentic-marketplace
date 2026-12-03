@@ -36,7 +36,7 @@ export function normalizeBaseUrl(raw) {
 /**
  * Resolve OpenAI-compatible connection settings from provider config and env.
  * @param {Record<string, unknown>} [config]
- * @param {{ modelEnvKey?: string }} [options]
+ * @param {{ modelEnvKey?: string; fallbackModelEnvKey?: string }} [options]
  */
 export function resolveOpenAIConfig(config = {}, options = {}) {
   const usingOmlxFallback =
@@ -60,7 +60,9 @@ export function resolveOpenAIConfig(config = {}, options = {}) {
   const modelRaw =
     (typeof config.model === "string" && config.model) ||
     (options.modelEnvKey ? process.env[options.modelEnvKey] : undefined) ||
+    (options.fallbackModelEnvKey ? process.env[options.fallbackModelEnvKey] : undefined) ||
     process.env.OPENAI_MODEL ||
+    process.env.EVAL_MODEL ||
     process.env.OMLX_MODEL ||
     "";
   const model = expandEnvVars(modelRaw).trim();

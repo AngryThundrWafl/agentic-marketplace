@@ -3,28 +3,25 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { callChatCompletions, resolveOpenAIConfigAsync } from "./openai-client.mjs";
+import { getTransport, resolveProviderName } from "./transports/index.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
 const READ_SKILL_TOOL = {
-  type: "function",
-  function: {
-    name: "read_skill_file",
-    description:
-      "Read a relative file inside the active skill directory (for example references/checklist.md).",
-    parameters: {
-      type: "object",
-      properties: {
-        path: {
-          type: "string",
-          description: "Relative path inside the skill directory.",
-        },
+  name: "read_skill_file",
+  description:
+    "Read a relative file inside the active skill directory (for example references/checklist.md).",
+  parameters: {
+    type: "object",
+    properties: {
+      path: {
+        type: "string",
+        description: "Relative path inside the skill directory.",
       },
-      required: ["path"],
-      additionalProperties: false,
     },
+    required: ["path"],
+    additionalProperties: false,
   },
 };
 
@@ -117,12 +114,12 @@ function readContainedSkillFile(skillDir, relPath) {
 }
 
 /**
- * Promptfoo custom provider for evaluating agentic skills against any
- * OpenAI-compatible `/v1/chat/completions` endpoint, with optional per-plugin MCP mocks.
+ * Promptfoo custom provider for evaluating agentic skills across OpenAI-compatible,
+ * Anthropic Claude, and GitHub Copilot transports, with optional per-plugin MCP mocks.
  */
 export default class SkillAgentProvider {
   constructor(options = {}) {
-    this.providerId = options.id || "openai-compatible-skill-agent";
+    this.providerId = options.id || "skill-agent";
     this.config = options.config || {};
   }
 
@@ -131,7 +128,9 @@ export default class SkillAgentProvider {
   }
 
   async callApi(prompt, context = {}) {
-    const { baseUrl, apiKey, model, timeoutMs } = await resolveOpenAIConfigAsync(this.config);
+    const providerName = resolveProviderName(this.config);
+    const transport = getTransport(providerName);
+
     const vars = context.vars || {};
     const pluginName = vars.plugin;
     const skillName = vars.skill;
@@ -155,7 +154,7 @@ export default class SkillAgentProvider {
     const mcpSession = await openPluginMcpSession(pluginName, vars);
 
     const maxTurns = Number(this.config.maxTurns ?? process.env.EVAL_MAX_TURNS ?? 12);
-    const tempEnv = process.env.OPENAI_TEMPERATURE;
+    const tempEnv = process.env.EVAL_TEMPERATURE ?? process.env.OPENAI_TEMPERATURE;
     const temperature =
       typeof this.config.temperature === "number"
         ? this.config.temperature
@@ -163,119 +162,79 @@ export default class SkillAgentProvider {
           ? Number(tempEnv)
           : undefined;
 
-    const messages = [
-      {
-        role: "system",
-        content: [
-          "You are an AI assistant executing an agentic skill.",
-          "Follow the active skill instructions below. Use `read_skill_file` to load referenced files on demand when needed.",
-          "",
-          skillContent,
-        ].join("\n"),
-      },
-      { role: "user", content: prompt },
-    ];
+    const systemPrompt = [
+      "You are an AI assistant executing an agentic skill.",
+      "Follow the active skill instructions below. Use `read_skill_file` to load referenced files on demand when needed.",
+      "",
+      skillContent,
+    ].join("\n");
 
     const toolCalls = [];
     const filesRead = [];
-    const totalUsage = { prompt: 0, completion: 0, total: 0 };
-    let finalOutput = "";
-    let completed = false;
-    let turns = 0;
 
+    async function executeTool(fnName, args) {
+      let result;
+      let isError = false;
+      const startedAt = Date.now();
+
+      if (fnName === "read_skill_file") {
+        result = readContainedSkillFile(skillDir, args.path);
+        isError = Boolean(result?.error);
+        if (!isError && typeof args.path === "string") {
+          filesRead.push(args.path);
+        }
+      } else if (mcpSession && mcpToolNames.has(fnName)) {
+        try {
+          const mcpRes = await mcpSession.client.callTool({
+            name: fnName,
+            arguments: args,
+          });
+          isError = Boolean(mcpRes.isError);
+          const text = (mcpRes.content ?? [])
+            .map((item) => (typeof item.text === "string" ? item.text : JSON.stringify(item)))
+            .join("\n");
+          try {
+            result = JSON.parse(text);
+          } catch {
+            result = isError ? { error: text } : { text };
+          }
+        } catch (err) {
+          isError = true;
+          result = { error: err instanceof Error ? err.message : String(err) };
+        }
+      } else {
+        isError = true;
+        result = { error: `Unknown tool: ${fnName}` };
+      }
+
+      const durationMs = Date.now() - startedAt;
+      toolCalls.push({ name: fnName, args, result, isError, durationMs });
+      return result;
+    }
+
+    let loopResult;
     try {
       if (mcpSession) {
         const listed = await mcpSession.client.listTools();
         for (const tool of listed.tools ?? []) {
           mcpToolNames.add(tool.name);
           tools.push({
-            type: "function",
-            function: {
-              name: tool.name,
-              description: tool.description ?? "",
-              parameters: tool.inputSchema ?? { type: "object", properties: {} },
-            },
+            name: tool.name,
+            description: tool.description ?? "",
+            parameters: tool.inputSchema ?? { type: "object", properties: {} },
           });
         }
       }
 
-      for (let turn = 0; turn < maxTurns; turn += 1) {
-        turns += 1;
-        const { message, tokenUsage } = await callChatCompletions({
-          baseUrl,
-          apiKey,
-          model,
-          messages,
-          tools,
-          temperature,
-          timeoutMs,
-        });
-
-        totalUsage.prompt += tokenUsage.prompt;
-        totalUsage.completion += tokenUsage.completion;
-        totalUsage.total += tokenUsage.total;
-
-        messages.push(message);
-        const pendingCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-
-        if (pendingCalls.length === 0) {
-          finalOutput = typeof message.content === "string" ? message.content : "";
-          completed = true;
-          break;
-        }
-
-        for (const call of pendingCalls) {
-          const fnName = call?.function?.name;
-          let args = {};
-          try {
-            args = call?.function?.arguments ? JSON.parse(call.function.arguments) : {};
-          } catch {
-            args = { raw: call?.function?.arguments };
-          }
-
-          let result;
-          let isError = false;
-          const startedAt = Date.now();
-
-          if (fnName === "read_skill_file") {
-            result = readContainedSkillFile(skillDir, args.path);
-            isError = Boolean(result?.error);
-            if (!isError && typeof args.path === "string") {
-              filesRead.push(args.path);
-            }
-          } else if (mcpSession && mcpToolNames.has(fnName)) {
-            try {
-              const mcpRes = await mcpSession.client.callTool({
-                name: fnName,
-                arguments: args,
-              });
-              isError = Boolean(mcpRes.isError);
-              const text = (mcpRes.content ?? [])
-                .map((item) => (typeof item.text === "string" ? item.text : JSON.stringify(item)))
-                .join("\n");
-              try {
-                result = JSON.parse(text);
-              } catch {
-                result = isError ? { error: text } : { text };
-              }
-            } catch (err) {
-              isError = true;
-              result = { error: err instanceof Error ? err.message : String(err) };
-            }
-          } else {
-            isError = true;
-            result = { error: `Unknown tool: ${fnName}` };
-          }
-
-          const durationMs = Date.now() - startedAt;
-          toolCalls.push({ name: fnName, args, result, isError, durationMs });
-          messages.push({
-            role: "tool",
-            tool_call_id: call.id,
-            content: JSON.stringify(result),
-          });
-        }
-      }
+      loopResult = await transport.runAgentLoop({
+        config: this.config,
+        systemPrompt,
+        userPrompt: String(prompt),
+        tools,
+        executeTool,
+        maxTurns,
+        temperature,
+      });
     } finally {
       if (mcpSession) {
         await mcpSession.close();
@@ -283,31 +242,32 @@ export default class SkillAgentProvider {
     }
 
     const metadata = {
-      model,
-      turns,
+      provider: providerName,
+      model: loopResult.model,
+      turns: loopResult.turns,
       toolCalls,
       filesRead,
     };
 
-    if (!completed) {
+    if (!loopResult.completed) {
       return {
         error: `Agent exhausted maxTurns (${maxTurns}) without producing a final assistant response.`,
-        tokenUsage: totalUsage,
+        tokenUsage: loopResult.tokenUsage,
         metadata,
       };
     }
 
-    if (!finalOutput.trim()) {
+    if (!loopResult.output.trim()) {
       return {
         error: "Model ended without tool calls and returned an empty assistant response.",
-        tokenUsage: totalUsage,
+        tokenUsage: loopResult.tokenUsage,
         metadata,
       };
     }
 
     return {
-      output: finalOutput,
-      tokenUsage: totalUsage,
+      output: loopResult.output,
+      tokenUsage: loopResult.tokenUsage,
       metadata,
     };
   }
