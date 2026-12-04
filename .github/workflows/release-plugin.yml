@@ -91,13 +91,14 @@ jobs:
               --certificate-identity-regexp "^https://github\\.com/${{ github.repository }}/\\.github/workflows/release-plugin\\.yml@"
           done
 
-      - name: Publish npm packages via OIDC Trusted Publishing
+      - name: Trigger npm publish via Trusted Publisher workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ARGS=(--plugin "${{ steps.meta.outputs.plugin }}" --tag "${{ steps.meta.outputs.npm_tag }}" --skip-published)
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            ARGS+=(--dry-run)
-          fi
-          pnpm publish:npm -- "${ARGS[@]}"
+          gh workflow run publish-npm.yml \
+            -f plugin="${{ steps.meta.outputs.plugin }}" \
+            -f tag="${{ steps.meta.outputs.npm_tag }}" \
+            -f dry_run="${{ inputs.dry_run == true }}"
 
       - name: Create GitHub Release
         if: inputs.dry_run != true
