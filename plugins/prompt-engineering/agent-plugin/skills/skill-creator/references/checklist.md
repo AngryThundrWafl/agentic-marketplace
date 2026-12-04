@@ -14,7 +14,7 @@ Run every check below against the target skill directory (and any referenced plu
 
 - [ ] **YAML delimiters:** `SKILL.md` starts on line 1 with `---` and closes frontmatter with `---`.
 - [ ] **Allowed keys only:** Frontmatter contains only keys from the closed 6-field set: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`.
-- [ ] **`name` format & match:** Required non-empty string, `1–64` characters, lowercase alphanumeric and single hyphens only (`[a-z0-9-]` / Unicode lowercase alphanumeric + `-`), no leading or trailing `-`, no consecutive `--`, no dots `.`, and exact match to the parent directory name.
+- [ ] **`name` format & match:** Required non-empty string, `1–64` characters, lowercase alphanumeric and single hyphens only (ASCII `[a-z0-9-]` required by this repository's validator; upstream `agentskills.io` permits Unicode lowercase), no leading or trailing `-`, no consecutive `--`, no dots `.`, and exact match to the parent directory name.
 - [ ] **`description` format:** Required non-empty string, `1–1024` characters, single line, contains no `: ` (colon-space), no `<` or `>`, and no internal relative file paths.
 - [ ] **`description` content:** Written in third person and clearly describes both **what** the skill does and **when** to use it, including specific trigger keywords users would say.
 - [ ] **`compatibility` (if present):** String of `1–500` characters stating genuine environment requirements.

@@ -42,4 +42,7 @@ covers: Qwen3 (235B-A22B, 32B, 2507 variants) and Qwen3.5 (397B-A17B, 27B, 9B), 
   {{task_prompt}} /think   <!-- soft switch when enable_thinking=True; use /no_think to skip -->
   ```
 - **Benchmark formats:** Math: `"Please reason step by step, and put your final answer within \boxed{}."` Multiple-choice: `"Please show your choice in the answer field with only the choice letter, e.g., \"answer\": \"C\"."`
-- **Native tool calling:** Advertise tool schemas inside `<tools>` in `system`; the model emits `<tool_call>\n{"name": ..., "arguments": ...}\n</tool_call>` (parsed via vLLM/SGLang `qwen3_xml` / `hermes`, or `Qwen-Agent` with `thought_in_content: True`). Few-shot guidance and grammar-constrained JSON remain `unverified`.
+- **Native tool calling:** Advertise tool schemas inside `<tools>` in `system` (or use `Qwen-Agent` with `thought_in_content: True`). Match the emitted wire payload to its serving parser:
+  - **Qwen3 (`hermes` parser):** Emits JSON inside `<tool_call>\n{"name": ..., "arguments": ...}\n</tool_call>`.
+  - **Qwen3.5 / Qwen3-Coder (`qwen3_coder` / `qwen3_xml` parser):** Emits XML tags inside `<tool_call>\n<function=name>\n<parameter=key>value</parameter>\n</function>\n</tool_call>`.
+  - *(Few-shot guidance and grammar-constrained JSON remain `unverified`.)*

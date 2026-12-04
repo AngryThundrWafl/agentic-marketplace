@@ -25,7 +25,7 @@ Start `SKILL.md` (exact uppercase filename) on line 1 with `---`, a YAML mapping
 
 | Field | Required | Rules |
 | --- | --- | --- |
-| `name` | Yes | 1–64 chars; lowercase alphanumeric (Unicode allowed) and single `-` only; no leading/trailing `-`; no `--`; exact match to parent directory name |
+| `name` | Yes | 1–64 chars; lowercase alphanumeric and single `-` only (upstream `agentskills.io` allows Unicode lowercase, but this repository's host validator requires ASCII `a-z`, `0-9`, `-`—non-ASCII triggers `SKILL_NAME_INVALID`); no leading/trailing `-`; no `--`; exact match to parent directory name |
 | `description` | Yes | 1–1024 non-empty chars; single line; omit `: ` (colon-space) and `<`/`>`; omit internal file paths; write in third person (`"Extracts text from PDFs..."`, not `"I can..."` or `"You can..."`) because it is injected into the system prompt; state **what** the skill does, **when** to use it, and concrete trigger keywords |
 | `license` | No | Short license name or bundled license filename |
 | `compatibility` | No | 1–500 chars if present; state intended product, system packages, and network needs only when genuinely required |
