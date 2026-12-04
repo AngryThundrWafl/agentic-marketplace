@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { TranslationPlan } from "../translate/plan.ts";
 import {
   extractEnvPlaceholders,
   translateEnvPlaceholders,
@@ -51,11 +52,16 @@ function toAntigravityServerEntry(spec: McpServerSpec): Record<string, unknown> 
   };
 }
 
-function toOpenCodeServerEntry(spec: McpServerSpec): Record<string, unknown> {
+function toOpenCodeServerEntry(name: string, spec: McpServerSpec): Record<string, unknown> {
   if (spec.type === "stdio") {
+    if (spec.cwd !== undefined) {
+      throw new Error(
+        `OpenCode MCP server "${name}" does not support explicit stdio cwd ("${spec.cwd}"); mark it unsupported or omit cwd.`,
+      );
+    }
     return {
       type: "local",
-      command: [spec.command, ...(spec.args ?? [])],
+      command: translateEnvPlaceholders([spec.command, ...(spec.args ?? [])], "opencode-env"),
       ...(spec.env ? { environment: translateEnvPlaceholders(spec.env, "opencode-env") } : {}),
     };
   }
@@ -64,6 +70,25 @@ function toOpenCodeServerEntry(spec: McpServerSpec): Record<string, unknown> {
     url: translateEnvPlaceholders(spec.url, "opencode-env"),
     ...(spec.headers ? { headers: translateEnvPlaceholders(spec.headers, "opencode-env") } : {}),
   };
+}
+
+function getEmittedMcpServerEntries(
+  mcpConfig: McpConfigDocument,
+  plan?: TranslationPlan,
+): Array<[string, McpServerSpec]> {
+  const entries = Object.entries(mcpConfig.mcpServers);
+  if (!plan) return entries;
+
+  const mcpPlanComponents = plan.components.filter((c) => c.component.type === "mcp-server");
+  if (mcpPlanComponents.length === 0) return entries;
+
+  const emittedNames = new Set<string>();
+  for (const planned of mcpPlanComponents) {
+    if (planned.action === "emit" && planned.component.metadata.kind === "mcp-server") {
+      emittedNames.add(planned.component.metadata.serverName);
+    }
+  }
+  return entries.filter(([name]) => emittedNames.has(name));
 }
 
 /**
@@ -83,8 +108,9 @@ export function emitTargetMcpArtifacts(
   targetId: string,
   mcpConfig: McpConfigDocument,
   outputDir: string,
+  plan?: TranslationPlan,
 ): void {
-  const entries = Object.entries(mcpConfig.mcpServers);
+  const entries = getEmittedMcpServerEntries(mcpConfig, plan);
   if (entries.length === 0) return;
 
   if (targetId === "anthropic.claude-code.cli") {
@@ -120,7 +146,7 @@ export function emitTargetMcpArtifacts(
 
     const servers: Record<string, unknown> = {};
     for (const [name, spec] of entries) {
-      servers[name] = toOpenCodeServerEntry(spec);
+      servers[name] = toOpenCodeServerEntry(name, spec);
     }
     existing.$schema ??= "https://opencode.ai/config.json";
     existing.mcp = { servers };
@@ -133,18 +159,26 @@ export function emitTargetMcpArtifacts(
     const indexPath = path.join(outputDir, "extensions/index.js");
     if (fs.existsSync(indexPath)) return;
 
+    const filteredServers: Record<string, McpServerSpec> = {};
+    for (const [name, spec] of entries) {
+      filteredServers[name] = spec;
+    }
+
     const serversPath = path.join(outputDir, "extensions/mcp-servers.json");
     fs.writeFileSync(
       serversPath,
-      `${JSON.stringify({ mcpServers: mcpConfig.mcpServers }, null, 2)}\n`,
+      `${JSON.stringify({ mcpServers: filteredServers }, null, 2)}\n`,
     );
 
+    const pluginSlug = plan?.plugin.name ?? path.basename(path.dirname(outputDir));
     const entrySource = `import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerDeclaredMcpServers } from "./mcp-runtime.js";
 
 const EXT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const PKG_ROOT = path.resolve(EXT_DIR, "..");
 const SERVERS_CONFIG = JSON.parse(
   fs.readFileSync(path.join(EXT_DIR, "mcp-servers.json"), "utf8"),
 );
@@ -155,7 +189,14 @@ const SERVERS_CONFIG = JSON.parse(
  * @param {import("@earendil-works/pi-coding-agent").ExtensionAPI} pi
  */
 export default function declaredMcpExtension(pi) {
-  registerDeclaredMcpServers(pi, SERVERS_CONFIG);
+  const dataRoot = process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local/share");
+  const defaultPluginData = path.join(dataRoot, "pi-mcp", ${JSON.stringify(pluginSlug)});
+  const runtimeEnv = {
+    ...process.env,
+    PLUGIN_ROOT: process.env.PLUGIN_ROOT || PKG_ROOT,
+    PLUGIN_DATA: process.env.PLUGIN_DATA || defaultPluginData,
+  };
+  registerDeclaredMcpServers(pi, SERVERS_CONFIG, runtimeEnv);
 }
 `;
     fs.writeFileSync(indexPath, entrySource);

@@ -11,7 +11,7 @@ export class ClaudeCodeCliAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "claude dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     fs.mkdirSync(path.join(outputDir, ".claude-plugin"), { recursive: true });
 
     const sourceManifest = this.readSourcePluginManifest(pluginDir);
@@ -34,7 +34,7 @@ export class ClaudeCodeCliAdapter extends BaseHarnessAdapter {
 
     const mcpConfig = loadPortableMcpConfig(pluginDir);
     if (mcpConfig) {
-      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir);
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
   }
 

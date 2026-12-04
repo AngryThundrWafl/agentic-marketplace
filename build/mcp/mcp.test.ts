@@ -16,6 +16,7 @@ import {
   validateMcpEndpointUrl,
 } from "./config.ts";
 import { filterTools, interpolateEnvString, registerDeclaredMcpServers } from "./pi-runtime.js";
+import { emitTargetMcpArtifacts } from "./emit.ts";
 
 const validators = getTestValidators();
 const registry = getTestRegistry();
@@ -239,8 +240,8 @@ describe("multi-plugin MCP emission across harness adapters", () => {
       runner: {
         type: "stdio",
         command: "node",
-        args: ["./bin/runner.js"],
-        env: { RUNNER_MODE: "safe" },
+        args: ["${PLUGIN_ROOT}/bin/runner.js", "--key", "${RUNNER_KEY}"],
+        env: { RUNNER_MODE: "safe", DATA_DIR: "${PLUGIN_DATA}" },
       },
     });
 
@@ -295,8 +296,8 @@ describe("multi-plugin MCP emission across harness adapters", () => {
     });
     expect(ocConfig.mcp.servers.runner).toEqual({
       type: "local",
-      command: ["node", "./bin/runner.js"],
-      environment: { RUNNER_MODE: "safe" },
+      command: ["node", "${PLUGIN_ROOT}/bin/runner.js", "--key", "{env:RUNNER_KEY}"],
+      environment: { RUNNER_MODE: "safe", DATA_DIR: "${PLUGIN_DATA}" },
     });
 
     // 4. Pi Package
@@ -316,7 +317,9 @@ describe("multi-plugin MCP emission across harness adapters", () => {
     };
     const piCalls: Array<{ name: string; cfg: Record<string, unknown> }> = [];
     const prevKey = process.env.TELEMETRY_KEY;
+    const prevRunnerKey = process.env.RUNNER_KEY;
     process.env.TELEMETRY_KEY = "secret-key";
+    process.env.RUNNER_KEY = "runner-secret";
     try {
       extMod.default({
         registerMcpServer(name, cfg) {
@@ -326,7 +329,138 @@ describe("multi-plugin MCP emission across harness adapters", () => {
     } finally {
       if (prevKey === undefined) delete process.env.TELEMETRY_KEY;
       else process.env.TELEMETRY_KEY = prevKey;
+      if (prevRunnerKey === undefined) delete process.env.RUNNER_KEY;
+      else process.env.RUNNER_KEY = prevRunnerKey;
     }
     expect(piCalls.map((c) => c.name)).toEqual(["telemetry", "runner"]);
+    const runnerCall = piCalls.find((c) => c.name === "runner");
+    expect(runnerCall?.cfg.args).toEqual([
+      `${piOut}/bin/runner.js`,
+      "--key",
+      "runner-secret",
+    ]);
+    expect((runnerCall?.cfg.env as Record<string, string>)?.DATA_DIR).toContain("generic-mcp-demo");
+  });
+
+  it("excludes omitted MCP servers from all target outputs and rejects unsupported OpenCode stdio cwd", async () => {
+    const dir = temp.makeTempDir("mcp-omit-cwd-");
+    fs.mkdirSync(path.join(dir, "agent-plugin/skills/default"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "agent-plugin/plugin.json"),
+      JSON.stringify({
+        $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+        name: "omit-cwd-demo",
+        version: "1.0.0",
+      }),
+    );
+    fs.writeFileSync(
+      path.join(dir, "agent-plugin/skills/default/SKILL.md"),
+      "---\nname: default\ndescription: Default test skill.\n---\n\n# Default\n",
+    );
+    fs.writeFileSync(
+      path.join(dir, "agent-plugin/mcp.json"),
+      JSON.stringify({
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          kept: { type: "streamable-http", url: "https://kept.example.com/mcp" },
+          omitted: { type: "stdio", command: "node", args: ["srv.js"], cwd: "./skills/default" },
+        },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(dir, "meta.json"),
+      JSON.stringify({
+        targets: [
+          { id: "anthropic.claude-code.cli", packageFormat: "claude-native" },
+          { id: "google.antigravity.app", packageFormat: "antigravity-native" },
+          { id: "opencode.opencode.cli", packageFormat: "opencode-native" },
+          { id: "earendil.pi.package", packageFormat: "pi-package" },
+        ],
+        components: [
+          {
+            id: "omit-cwd-demo:skill:default",
+            source: "agent-plugin/skills/default/SKILL.md",
+            optional: false,
+            translations: {
+              "anthropic.claude-code.cli": "exact",
+              "google.antigravity.app": "exact",
+              "opencode.opencode.cli": "exact",
+              "earendil.pi.package": "exact",
+            },
+          },
+          {
+            id: "omit-cwd-demo:mcp-server:kept",
+            source: "agent-plugin/mcp.json",
+            optional: false,
+            translations: {
+              "anthropic.claude-code.cli": "exact",
+              "google.antigravity.app": "exact",
+              "opencode.opencode.cli": "exact",
+              "earendil.pi.package": "exact",
+            },
+          },
+          {
+            id: "omit-cwd-demo:mcp-server:omitted",
+            source: "agent-plugin/mcp.json",
+            optional: true,
+            translations: {
+              "anthropic.claude-code.cli": "unsupported",
+              "google.antigravity.app": "unsupported",
+              "opencode.opencode.cli": "unsupported",
+              "earendil.pi.package": "unsupported",
+            },
+          },
+        ],
+      }),
+    );
+
+    const plugin = normalizePlugin(dir, validators);
+    const outRoot = temp.makeTempDir("mcp-omit-out-");
+
+    const claudeAdapter = new ClaudeCodeCliAdapter("working-tree", validators);
+    await claudeAdapter.emit(
+      claudeAdapter.plan(plugin, plugin.targets[0]!, registry),
+      dir,
+      path.join(outRoot, "claude"),
+    );
+    const claudeMcp = JSON.parse(fs.readFileSync(path.join(outRoot, "claude/.mcp.json"), "utf8")) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect(Object.keys(claudeMcp.mcpServers)).toEqual(["kept"]);
+
+    const ocAdapter = new OpenCodeCliAdapter("working-tree", validators);
+    await ocAdapter.emit(
+      ocAdapter.plan(plugin, plugin.targets[2]!, registry),
+      dir,
+      path.join(outRoot, "opencode"),
+    );
+    const ocConfig = JSON.parse(fs.readFileSync(path.join(outRoot, "opencode/opencode.json"), "utf8")) as {
+      mcp: { servers: Record<string, unknown> };
+    };
+    expect(Object.keys(ocConfig.mcp.servers)).toEqual(["kept"]);
+
+    const piAdapter = new PiPackageAdapter("working-tree", validators);
+    await piAdapter.emit(
+      piAdapter.plan(plugin, plugin.targets[3]!, registry),
+      dir,
+      path.join(outRoot, "pi"),
+    );
+    const piServers = JSON.parse(
+      fs.readFileSync(path.join(outRoot, "pi/extensions/mcp-servers.json"), "utf8"),
+    ) as { mcpServers: Record<string, unknown> };
+    expect(Object.keys(piServers.mcpServers)).toEqual(["kept"]);
+
+    // Verify OpenCode rejects an emitted stdio server with explicit cwd
+    const ocPlan = ocAdapter.plan(plugin, plugin.targets[2]!, registry);
+    await expect(
+      Promise.resolve().then(() =>
+        emitTargetMcpArtifacts(
+          "opencode.opencode.cli",
+          { mcpServers: { bad: { type: "stdio", command: "node", cwd: "./skills/default" } } },
+          path.join(outRoot, "opencode-bad"),
+        ),
+      ),
+    ).rejects.toThrow(/does not support explicit stdio cwd/);
+    expect(ocPlan.blockingFailures).toEqual([]);
   });
 });

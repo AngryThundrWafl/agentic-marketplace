@@ -12,7 +12,7 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "opencode dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     fs.mkdirSync(path.join(outputDir, ".opencode"), { recursive: true });
 
     this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE", "CHANGELOG.md"]);
@@ -59,7 +59,7 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
 
     const mcpConfig = loadPortableMcpConfig(pluginDir);
     if (mcpConfig) {
-      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir);
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
 
     const sourceManifest = this.readSourcePluginManifest(pluginDir);

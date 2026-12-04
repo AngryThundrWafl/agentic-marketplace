@@ -10,13 +10,13 @@ export class AntigravityAppAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "antigravity dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     this.copySkillsAndReferences(pluginDir, outputDir, "skills");
     this.copyOverrides(pluginDir, outputDir);
 
     const mcpConfig = loadPortableMcpConfig(pluginDir);
     if (mcpConfig) {
-      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir);
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
   }
 

@@ -20,7 +20,7 @@ export class PiPackageAdapter extends BaseHarnessAdapter {
     }
   }
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE", "CHANGELOG.md"]);
 
     const piResources: Record<string, string[]> = {};
@@ -32,7 +32,7 @@ export class PiPackageAdapter extends BaseHarnessAdapter {
 
     const mcpConfig = loadPortableMcpConfig(pluginDir);
     if (mcpConfig) {
-      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir);
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     } else if (fs.existsSync(path.join(outputDir, "extensions"))) {
       copyPiMcpRuntime(outputDir);
     }
