@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { BaseHarnessAdapter } from "../base.ts";
 
@@ -8,9 +10,14 @@ export class AntigravityAppAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "antigravity dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     this.copySkillsAndReferences(pluginDir, outputDir, "skills");
     this.copyOverrides(pluginDir, outputDir);
+
+    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    if (mcpConfig) {
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
+    }
   }
 
   protected override verifyTargetFiles(outputDir: string, errors: string[]): void {

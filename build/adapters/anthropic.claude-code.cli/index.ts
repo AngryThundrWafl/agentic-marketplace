@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import { emitCanonicalForClaude } from "../../translate/canonical.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { BaseHarnessAdapter } from "../base.ts";
@@ -9,7 +11,7 @@ export class ClaudeCodeCliAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "claude dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     fs.mkdirSync(path.join(outputDir, ".claude-plugin"), { recursive: true });
 
     const sourceManifest = this.readSourcePluginManifest(pluginDir);
@@ -29,6 +31,11 @@ export class ClaudeCodeCliAdapter extends BaseHarnessAdapter {
     this.copySkillsAndReferences(pluginDir, outputDir, "skills");
     emitCanonicalForClaude(pluginDir, outputDir);
     this.copyOverrides(pluginDir, outputDir);
+
+    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    if (mcpConfig) {
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
+    }
   }
 
   protected override verifyTargetFiles(outputDir: string, errors: string[]): void {

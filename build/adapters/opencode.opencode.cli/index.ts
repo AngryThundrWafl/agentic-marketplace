@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildNpmPackageJson, resolveNpmScope } from "../../emit/npm-package.ts";
+import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { isInsideRoot } from "../../validation/common.ts";
 import { BaseHarnessAdapter } from "../base.ts";
@@ -10,7 +12,7 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "opencode dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     fs.mkdirSync(path.join(outputDir, ".opencode"), { recursive: true });
 
     this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE", "CHANGELOG.md"]);
@@ -54,6 +56,11 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
       openCodeConfig.skills = ["./.opencode/skills"];
     }
     fs.writeFileSync(openCodeConfigPath, `${JSON.stringify(openCodeConfig, null, 2)}\n`);
+
+    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    if (mcpConfig) {
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
+    }
 
     const sourceManifest = this.readSourcePluginManifest(pluginDir);
     const pluginId = `${resolveNpmScope()}/${sourceManifest.name}-opencode`;

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ValidateFunction } from "ajv";
+import { findDuplicateHeaderPair, validateMcpEndpointUrl } from "./mcp/config.ts";
 import { isInsideRoot, isSuspiciousPathString, type ValidationIssue } from "./validation/common.ts";
 
 export interface ComponentValidationResult {
@@ -17,8 +18,6 @@ interface McpServerEntry {
   url?: unknown;
   headers?: unknown;
 }
-
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 export function validateMcpFile(
   pluginName: string,
@@ -123,44 +122,24 @@ export function validateMcpFile(
       }
     } else if (server.type === "streamable-http" || server.type === "sse") {
       if (typeof server.url === "string") {
-        try {
-          const url = new URL(server.url);
-          if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) {
-            issues.push({
-              code: "MCP_INSECURE_HTTP",
-              message: `MCP server "${serverName}" non-loopback endpoint must use HTTPS: ${server.url}`,
-              file: mcpJsonPath,
-            });
-          } else if (url.protocol !== "http:" && url.protocol !== "https:") {
-            issues.push({
-              code: "MCP_INVALID_URL_SCHEME",
-              message: `MCP server "${serverName}" URL must use http(s): ${server.url}`,
-              file: mcpJsonPath,
-            });
-          }
-        } catch {
+        const urlCheck = validateMcpEndpointUrl(server.url, serverName);
+        if (!urlCheck.ok) {
           issues.push({
-            code: "MCP_INVALID_URL",
-            message: `MCP server "${serverName}" has invalid URL: ${server.url}`,
+            code: urlCheck.code,
+            message: urlCheck.message,
             file: mcpJsonPath,
           });
         }
       }
 
       if (server.headers && typeof server.headers === "object" && !Array.isArray(server.headers)) {
-        const seen = new Map<string, string>();
-        for (const headerName of Object.keys(server.headers)) {
-          const lower = headerName.toLowerCase();
-          const prev = seen.get(lower);
-          if (prev !== undefined) {
-            issues.push({
-              code: "MCP_DUPLICATE_HEADER",
-              message: `MCP server "${serverName}" has duplicate HTTP header names differing only in case: "${prev}" and "${headerName}"`,
-              file: mcpJsonPath,
-            });
-          } else {
-            seen.set(lower, headerName);
-          }
+        const dup = findDuplicateHeaderPair(server.headers as Record<string, unknown>);
+        if (dup) {
+          issues.push({
+            code: "MCP_DUPLICATE_HEADER",
+            message: `MCP server "${serverName}" has duplicate HTTP header names differing only in case: "${dup[0]}" and "${dup[1]}"`,
+            file: mcpJsonPath,
+          });
         }
       }
     }
