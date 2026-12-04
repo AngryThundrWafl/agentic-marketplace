@@ -6,7 +6,7 @@ Run every check below against your finished prompt deliverable before returning 
 
 - [ ] **Author-only boundary respected:** Deliverable authors a prompt that enables the target agent to perform the requested work and research; the prompt creator did not execute target tasks, pre-solve examples, or run unnecessary domain, codebase, or web research.
 - [ ] **Target recorded first:** Exact model ID/family and deployment surface (`API`, `chat`, `agent`, `batch`, or `self-hosted`) are explicitly stated in `Target`.
-- [ ] **Migration source recorded (when porting):** Source model is named so obsolete scaffolding is audited and pruned before adding new instructions.
+- [ ] **Migration source recorded (when porting):** Source model (or family/era when only that was supplied) is named in `Target` so obsolete scaffolding is audited and pruned before adding new instructions.
 - [ ] **Matching reference files loaded before drafting:** Loaded the target model file first (since model-specific behavior overrides general defaults) plus only the relevant topic reference files.
 - [ ] **Spec locked before prompt:** `Spec` defines SMART success criteria, input/output boundaries, failure modes, guardrails, and latency/cost budget prior to drafting `Prompt`.
 - [ ] **Grounded techniques only:** Every technique in `Prompt` and `Why` traces directly to the loaded reference file(s), with cross-section syntheses tagged `[General]` in `Why` and `Limitations`.

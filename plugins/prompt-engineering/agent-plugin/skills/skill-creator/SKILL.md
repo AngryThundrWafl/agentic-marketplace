@@ -63,6 +63,6 @@ Load only the resources needed for the active task so startup and runtime contex
 
 When asked to audit or review existing skills, report before editing so the user stays in control of changes:
 
-1. Grade every gate in [references/checklist.md](references/checklist.md) per skill as **PASS**, **FAIL**, or **N/A**, citing `path:line` for each failure.
+1. Grade every gate in [references/checklist.md](references/checklist.md) per skill using the exact literal labels `PASS`, `FAIL`, or `N/A` (e.g., `- **FAIL** (\`path:line\`) — ...`, `- **PASS** — ...`, `- **N/A** — ...`) rather than paraphrasing them into prose headings.
 2. Propose prioritized fixes grouped by file, noting any required version bump.
 3. Apply fixes only after the user approves them, then re-run the validators.

@@ -1,6 +1,6 @@
 # Skill Verification Checklist
 
-Run every check below against the target skill directory (and any referenced plugin docs) before finalizing. Mark each item **PASS**, **FAIL** (with exact file path and line number), or **N/A** where optional resources are unused.
+Run every check below against the target skill directory (and any referenced plugin docs) before finalizing. Output each gate using the exact literal status token **`PASS`**, **`FAIL`** (with exact file path and line number), or **`N/A`** where optional resources or model-behavior claims are absent.
 
 ## 1. Directory & File Structure (`agentskills.io` / Agent Plugins)
 

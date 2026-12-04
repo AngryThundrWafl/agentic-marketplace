@@ -9,7 +9,7 @@ Use this leaf procedure to design, tune, migrate, and version prompts using the 
 ### Step 1 — Identify Target, Surface & Reference Precedence
 - **Exact model ID / family:** Record the exact model ID from the `SKILL.md` target table.
 - **Deployment surface:** `Messages API`, `Responses API`, `GenerateContent / Interactions API`, `Chat`, `Agent/Tools`, `Batch`, or `Self-hosted` (`vLLM`, `SGLang`, `Transformers`, `openai-harmony`).
-- **Migration source (if porting):** Name the source model so obsolete scaffolding (deprecated API parameters, incompatible chat tokens, aggressive tool-trigger wording, legacy verification nudges) is audited and pruned before adding new instructions.
+- **Migration source (if porting):** Explicitly name the source model (or source family/era when no checkpoint is supplied, e.g., `Claude legacy (pre-4.6)`) in `Target` rather than disclaiming that the model is unspecified, so obsolete scaffolding (deprecated API parameters, incompatible chat tokens, aggressive tool-trigger wording, legacy verification nudges) is audited and pruned before adding new instructions.
 - **Reference precedence:** Apply the **model-specific file first** whenever it overrides general topic guidance (or its family `core.md`), and ground cross-family ports in `shared/overlap-and-porting.md` / `shared/model-delta-matrix.md`.
 
 ### Step 2 — Write the Spec First
@@ -53,7 +53,7 @@ Deliver exactly these sections so every prompt is reproducible, auditable, and t
 ## 1. Target
 - Model: <exact model ID / family>
 - Surface: <Messages API | Responses API | GenerateContent | Chat | Agent/Tools | Batch | Self-hosted>
-- Migration from: <none | source model>
+- Migration from: <none | source model or family/era (e.g., Claude legacy)>
 - Reference files loaded: <list>
 
 ## 2. Spec
