@@ -18,7 +18,143 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2000;
+const SHUTDOWN_SIGNALS = process.platform === "win32" ? ["SIGINT", "SIGTERM"] : ["SIGINT", "SIGTERM", "SIGHUP"];
 const ajv = new Ajv({ allErrors: true, strict: false });
+
+function isBenignStreamError(err) {
+  const code = err && typeof err === "object" ? err.code : undefined;
+  return code === "EPIPE" || code === "ERR_STREAM_DESTROYED" || code === "ECONNRESET";
+}
+
+function safeWriteLine(stream, message) {
+  if (!stream || stream.destroyed || stream.writableEnded) {
+    return;
+  }
+  try {
+    stream.write(`${message}\n`);
+  } catch (err) {
+    if (!isBenignStreamError(err)) {
+      throw err;
+    }
+  }
+}
+
+function waitWithSignal(delayMs, signal) {
+  if (!delayMs || delayMs <= 0) {
+    return Promise.resolve();
+  }
+  if (signal?.aborted) {
+    return Promise.reject(new McpError(ErrorCode.RequestTimeout, "Request aborted"));
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new McpError(ErrorCode.RequestTimeout, "Request aborted"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    timer.unref?.();
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Terminate a spawned child process (and its process group when detached),
+ * escalating from SIGTERM to SIGKILL after `gracefulTimeoutMs`.
+ */
+export async function terminateChildProcess(child, gracefulTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
+
+  const sendSignal = (sig) => {
+    if (typeof child.pid === "number" && child.pid > 0 && process.platform !== "win32") {
+      try {
+        process.kill(-child.pid, sig);
+        return;
+      } catch (err) {
+        if (err && typeof err === "object" && err.code === "ESRCH") {
+          return;
+        }
+      }
+    }
+    try {
+      child.kill(sig);
+    } catch (err) {
+      if (!err || typeof err !== "object" || err.code !== "ESRCH") {
+        throw err;
+      }
+    }
+  };
+
+  const exitPromise = new Promise((resolve) => {
+    child.once("exit", resolve);
+    child.once("close", resolve);
+  });
+
+  sendSignal("SIGTERM");
+
+  let timer;
+  const timedOut = await Promise.race([
+    exitPromise.then(() => false),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(true), gracefulTimeoutMs);
+      timer.unref?.();
+    }),
+  ]);
+  if (timer) {
+    clearTimeout(timer);
+  }
+
+  if (timedOut && child.exitCode === null && child.signalCode === null) {
+    sendSignal("SIGKILL");
+    let killTimer;
+    await Promise.race([
+      exitPromise,
+      new Promise((resolve) => {
+        killTimer = setTimeout(resolve, gracefulTimeoutMs);
+        killTimer.unref?.();
+      }),
+    ]);
+    if (killTimer) {
+      clearTimeout(killTimer);
+    }
+  }
+}
+
+/**
+ * Create an idempotent shutdown coordinator with a bounded graceful timeout.
+ */
+export function createShutdownController(cleanup, { timeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS } = {}) {
+  let shutdownPromise = null;
+
+  return function shutdown(reason = "manual", exitCode = 0) {
+    if (shutdownPromise) {
+      return shutdownPromise;
+    }
+    shutdownPromise = (async () => {
+      let timer;
+      try {
+        await Promise.race([
+          Promise.resolve().then(() => cleanup(reason, exitCode)),
+          new Promise((resolve) => {
+            timer = setTimeout(resolve, timeoutMs);
+            timer.unref?.();
+          }),
+        ]);
+      } finally {
+        if (timer) {
+          clearTimeout(timer);
+        }
+      }
+      return { reason, exitCode };
+    })();
+    return shutdownPromise;
+  };
+}
 
 /**
  * Load a named JSON fixture from `fixtures/` with path containment and single-level `extends`.
@@ -113,7 +249,7 @@ export function createMockMcpServer(fixtureOrName = "baseline") {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const name = request.params?.name;
     const args = request.params?.arguments ?? {};
     const validate = validators.get(name);
@@ -132,7 +268,7 @@ export function createMockMcpServer(fixtureOrName = "baseline") {
     const behavior = fixture.behaviors?.[name];
 
     if (behavior?.delayMs) {
-      await new Promise((resolve) => setTimeout(resolve, behavior.delayMs));
+      await waitWithSignal(behavior.delayMs, extra?.signal);
     }
     if (behavior?.rpcError && count <= (behavior.maxFailures ?? 1)) {
       const code = ErrorCode[behavior.rpcError] ?? ErrorCode.InternalError;
@@ -164,17 +300,148 @@ export async function createInMemoryMcpSession(fixtureOrName = "baseline") {
 
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
+  let closePromise = null;
   return {
     client,
     server,
     state,
     callCounts,
     fixture,
-    async close() {
-      await client.close();
-      await server.close();
+    close() {
+      if (!closePromise) {
+        closePromise = Promise.allSettled([client.close(), server.close()]).then(() => undefined);
+      }
+      return closePromise;
     },
   };
+}
+
+/**
+ * Start a stdio MCP server with idempotent shutdown, stdin EOF/close detection,
+ * stdout/stderr EPIPE protection, and signal handling.
+ */
+export async function startStdioMcpServer({
+  fixtureName = "baseline",
+  stdin = process.stdin,
+  stdout = process.stdout,
+  stderr = process.stderr,
+  signalTarget = process,
+  shutdownTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
+  onShutdown,
+} = {}) {
+  const { server, state, callCounts, fixture } = createMockMcpServer(fixtureName);
+  const transport = new StdioServerTransport(stdin, stdout);
+
+  let cleanupPromise = null;
+  const cleanup = async (reason, exitCode) => {
+    stdin.off("end", onStdinEnd);
+    stdin.off("close", onStdinClose);
+    stdin.off("error", onStdinError);
+    stdout.off("error", onStdoutError);
+    stderr?.off?.("error", onStderrError);
+    for (const sig of SHUTDOWN_SIGNALS) {
+      signalTarget?.off?.(sig, signalHandlers.get(sig));
+    }
+
+    try {
+      await server.close();
+    } catch {
+      // Ignore close errors during teardown
+    }
+
+    if (typeof onShutdown === "function") {
+      await onShutdown({ reason, exitCode });
+    }
+  };
+
+  const shutdown = createShutdownController(cleanup, { timeoutMs: shutdownTimeoutMs });
+  const triggerShutdown = (reason, exitCode = 0) => {
+    cleanupPromise = shutdown(reason, exitCode);
+    return cleanupPromise;
+  };
+
+  const onStdinEnd = () => {
+    void triggerShutdown("stdin-end", 0);
+  };
+  const onStdinClose = () => {
+    void triggerShutdown("stdin-close", 0);
+  };
+  const onStdinError = (err) => {
+    if (isBenignStreamError(err)) {
+      void triggerShutdown("stdin-epipe", 0);
+      return;
+    }
+    safeWriteLine(stderr, `Mock MCP stdin error: ${err?.message ?? err}`);
+    void triggerShutdown("stdin-error", 1);
+  };
+  const onStdoutError = (err) => {
+    if (isBenignStreamError(err)) {
+      void triggerShutdown("stdout-epipe", 0);
+      return;
+    }
+    safeWriteLine(stderr, `Mock MCP stdout error: ${err?.message ?? err}`);
+    void triggerShutdown("stdout-error", 1);
+  };
+  const onStderrError = (err) => {
+    if (!isBenignStreamError(err)) {
+      void triggerShutdown("stderr-error", 1);
+    }
+  };
+
+  const signalHandlers = new Map();
+  for (const sig of SHUTDOWN_SIGNALS) {
+    const handler = () => {
+      void triggerShutdown(sig, 0);
+    };
+    signalHandlers.set(sig, handler);
+    signalTarget?.on?.(sig, handler);
+  }
+
+  stdin.on("end", onStdinEnd);
+  stdin.on("close", onStdinClose);
+  stdin.on("error", onStdinError);
+  stdout.on("error", onStdoutError);
+  stderr?.on?.("error", onStderrError);
+
+  transport.onclose = () => {
+    void triggerShutdown("transport-close", 0);
+  };
+  server.onerror = (err) => {
+    safeWriteLine(stderr, `Mock MCP server protocol error: ${err?.message ?? err}`);
+  };
+
+  try {
+    await server.connect(transport);
+  } catch (err) {
+    await triggerShutdown("connect-error", 1);
+    throw err;
+  }
+
+  return {
+    server,
+    transport,
+    state,
+    callCounts,
+    fixture,
+    close: (reason = "manual", exitCode = 0) => triggerShutdown(reason, exitCode),
+    waitForShutdown: () => cleanupPromise,
+  };
+}
+
+function writeJsonError(res, statusCode, code, message) {
+  if (res.writableEnded || res.destroyed) {
+    return;
+  }
+  if (!res.headersSent) {
+    res.writeHead(statusCode, { "content-type": "application/json" });
+  }
+  res.end(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      error: { code, message },
+      id: null,
+    }),
+  );
 }
 
 /**
@@ -185,6 +452,7 @@ export async function startHttpMcpServer({
   host = "127.0.0.1",
   port = 0,
   authToken = "PLACEHOLDER_EVAL_TOKEN",
+  shutdownTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
 } = {}) {
   if (!LOOPBACK_HOSTS.has(host)) {
     throw new Error(`Mock MCP HTTP server must bind a loopback host, got: ${host}`);
@@ -192,71 +460,124 @@ export async function startHttpMcpServer({
 
   let currentFixture = loadFixture(fixtureName);
   let active = createMockMcpServer(currentFixture);
+  const activeTransports = new Set();
 
   const httpServer = http.createServer(async (req, res) => {
-    const reqUrl = new URL(req.url ?? "/", `http://${host}`);
-
-    if (authToken) {
-      const authHeader = req.headers.authorization;
-      if (authHeader !== `Bearer ${authToken}`) {
-        res.writeHead(401, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "Unauthorized" }));
+    try {
+      let reqUrl;
+      try {
+        reqUrl = new URL(req.url ?? "/", `http://${host}`);
+      } catch {
+        writeJsonError(res, 400, ErrorCode.InvalidRequest, "Invalid request URL");
         return;
       }
-    }
 
-    if (req.method === "POST" && reqUrl.pathname === "/__reset") {
-      await active.server.close();
-      active = createMockMcpServer(currentFixture);
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ reset: true, fixture: currentFixture.name }));
-      return;
-    }
+      if (authToken) {
+        const authHeader = req.headers.authorization;
+        if (authHeader !== `Bearer ${authToken}`) {
+          res.writeHead(401, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "Unauthorized" }));
+          return;
+        }
+      }
 
-    if (reqUrl.pathname !== "/mcp") {
-      res.writeHead(404, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: "Not found" }));
-      return;
-    }
+      if (req.method === "POST" && reqUrl.pathname === "/__reset") {
+        await active.server.close();
+        active = createMockMcpServer(currentFixture);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ reset: true, fixture: currentFixture.name }));
+        return;
+      }
 
-    if (req.method !== "POST") {
-      res.writeHead(405, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: "Method not allowed in stateless mock mode" }));
-      return;
-    }
+      if (reqUrl.pathname !== "/mcp") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
 
-    const chunks = [];
-    for await (const chunk of req) {
-      chunks.push(chunk);
-    }
-    const body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+      if (req.method !== "POST") {
+        res.writeHead(405, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "Method not allowed in stateless mock mode" }));
+        return;
+      }
 
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
-    res.on("close", () => {
-      transport.close().catch(() => {});
-    });
-    await active.server.connect(transport);
-    await transport.handleRequest(req, res, body);
+      const chunks = [];
+      for await (const chunk of req) {
+        chunks.push(chunk);
+      }
+
+      let body;
+      if (chunks.length > 0) {
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch (err) {
+          writeJsonError(res, 400, ErrorCode.ParseError, `Invalid JSON body: ${err.message}`);
+          return;
+        }
+      }
+
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+      activeTransports.add(transport);
+      res.on("close", () => {
+        activeTransports.delete(transport);
+        transport.close().catch(() => {});
+      });
+      await active.server.connect(transport);
+      await transport.handleRequest(req, res, body);
+    } catch (err) {
+      writeJsonError(
+        res,
+        500,
+        ErrorCode.InternalError,
+        err instanceof Error ? err.message : "Internal server error",
+      );
+    }
   });
 
-  await new Promise((resolve) => httpServer.listen(port, host, resolve));
+  await new Promise((resolve, reject) => {
+    const onError = (err) => {
+      httpServer.off("listening", onListening);
+      reject(err);
+    };
+    const onListening = () => {
+      httpServer.off("error", onError);
+      resolve();
+    };
+    httpServer.once("error", onError);
+    httpServer.once("listening", onListening);
+    httpServer.listen(port, host);
+  });
+
   const address = httpServer.address();
   const boundPort = typeof address === "object" && address ? address.port : port;
   const url = `http://${host}:${boundPort}/mcp`;
+
+  const shutdown = createShutdownController(
+    async () => {
+      const transports = [...activeTransports];
+      activeTransports.clear();
+      await Promise.allSettled([
+        ...transports.map((t) => t.close()),
+        active.server.close(),
+      ]);
+      if (httpServer.listening) {
+        await new Promise((resolve) => {
+          httpServer.close(() => resolve());
+          httpServer.closeAllConnections?.();
+        });
+      }
+    },
+    { timeoutMs: shutdownTimeoutMs },
+  );
 
   return {
     url,
     getState: () => active.state,
     getCallCounts: () => active.callCounts,
-    async close() {
-      await active.server.close();
-      await new Promise((resolve, reject) =>
-        httpServer.close((err) => (err ? reject(err) : resolve())),
-      );
-    },
+    close: () => shutdown("manual", 0).then(() => undefined),
   };
 }
 
@@ -268,15 +589,55 @@ if (isMain) {
     return idx !== -1 && args[idx + 1] ? args[idx + 1] : fallback;
   };
   const fixtureName = getArg("--fixture", "baseline");
-  if (args.includes("--stdio")) {
-    const { server } = createMockMcpServer(fixtureName);
-    const transport = new StdioServerTransport();
-    await server.connect(transport);
-    console.error(`Mock Dockhand MCP server (${fixtureName}) listening on stdio`);
-  } else {
-    const port = Number(getArg("--port", "0"));
-    const authToken = getArg("--token", "PLACEHOLDER_EVAL_TOKEN");
-    const srv = await startHttpMcpServer({ fixtureName, port, authToken });
-    console.error(`Mock Dockhand MCP server (${fixtureName}) listening at ${srv.url}`);
+
+  let activeShutdown = async (_reason, exitCode = 0) => {
+    process.exitCode = exitCode;
+  };
+
+  process.on("uncaughtException", (err) => {
+    safeWriteLine(process.stderr, `Uncaught exception in Mock MCP server: ${err?.stack ?? err}`);
+    void activeShutdown("uncaughtException", 1).finally(() => process.exit(1));
+  });
+  process.on("unhandledRejection", (reason) => {
+    safeWriteLine(process.stderr, `Unhandled rejection in Mock MCP server: ${reason}`);
+    void activeShutdown("unhandledRejection", 1).finally(() => process.exit(1));
+  });
+
+  try {
+    if (args.includes("--stdio")) {
+      const stdioSrv = await startStdioMcpServer({
+        fixtureName,
+        onShutdown: ({ exitCode }) => {
+          process.exitCode = exitCode;
+        },
+      });
+      activeShutdown = (reason, exitCode) => stdioSrv.close(reason, exitCode);
+      safeWriteLine(process.stderr, `Mock Dockhand MCP server (${fixtureName}) listening on stdio`);
+    } else {
+      const port = Number(getArg("--port", "0"));
+      const authToken = getArg("--token", "PLACEHOLDER_EVAL_TOKEN");
+      const srv = await startHttpMcpServer({ fixtureName, port, authToken });
+      const httpShutdown = createShutdownController(
+        async (_reason, exitCode) => {
+          for (const sig of SHUTDOWN_SIGNALS) {
+            process.off(sig, onHttpSignal);
+          }
+          await srv.close();
+          process.exitCode = exitCode;
+        },
+        { timeoutMs: DEFAULT_SHUTDOWN_TIMEOUT_MS },
+      );
+      const onHttpSignal = (sig) => {
+        void httpShutdown(sig, 0);
+      };
+      for (const sig of SHUTDOWN_SIGNALS) {
+        process.on(sig, onHttpSignal);
+      }
+      activeShutdown = httpShutdown;
+      safeWriteLine(process.stderr, `Mock Dockhand MCP server (${fixtureName}) listening at ${srv.url}`);
+    }
+  } catch (err) {
+    safeWriteLine(process.stderr, `Failed to start Mock MCP server: ${err?.message ?? err}`);
+    process.exitCode = 1;
   }
 }
