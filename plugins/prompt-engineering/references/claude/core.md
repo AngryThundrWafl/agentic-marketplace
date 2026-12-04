@@ -1,6 +1,6 @@
 ---
 name: Claude core prompting principles
-covers: Prerequisite eval workflow, clarity and directness, context/motivation, multishot examples, XML tag structure, system-prompt role, long-context placement and grounding, modern Claude migration defaults
+covers: Prerequisite eval workflow, clarity and directness, examples, XML tags, system role, prompt caching, vision/PDFs/Citations, tool definitions & disable_parallel_tool_use, migration defaults
 ---
 
 # Claude Core Prompting Principles
@@ -47,10 +47,17 @@ Examples are one of the most reliable ways to steer output format, tone, structu
 - **Structured document metadata:** Wrap each source in `<document index="n">` with `<source>` and `<document_content>` subtags inside `<documents>`.
 - **Quote-grounding before answering:** For large-document analysis/diagnosis, instruct Claude to extract verbatim relevant quotes into `<quotes>` tags first, then produce its analysis (e.g., in `<info>`) based on those quotes. This anchors attention on relevant passages and filters noise.
 
-## 6. Vision Cropping [Claude docs]
+## 6. Prompt Caching, Multimodal & Citations `[Claude docs]`
 
-- On dense images, charts, or UI screenshots, give Claude a crop/zoom tool or skill; testing showed consistent uplift when Claude can zoom into image regions (`multimodal-crop-tool` cookbook). [Claude docs]
+- **Prompt caching order & breakpoints:** Keep strict prefix order `tools` → `system` → `messages`, placing static instructions/documents first and dynamic timestamps/state last. Use `<=4` `cache_control: {"type": "ephemeral"}` breakpoints (automatic top-level caching consumes 1 slot). Minimum cacheable prefix is `512` tokens on `5.5`/`Fable 5.2`/`Mythos 5.2`/`Opus 5` (`1,024`–`4,096` on older models); TTL is `5m` (1.25× write, refreshed on hit) or `1h` (2× write)—mixing incompatible TTLs across blocks returns `400`.
+- **Vision, PDFs & Files API:** Place images and PDFs *before* queries. Send upright, unencrypted PDFs (`<=100` pages `<1M` ctx / `<=600` pages `1M` ctx, `<=128 MB`) using logical page numbers and Files API `file_id` for reuse. Images auto-scale to `1,568 px` (`~1.15 MP`) or `2,576 px` (`~3.75 MP`) on `4.7+` models (avoid `<200 px`); give dense charts/UI a crop/zoom tool (`multimodal-crop-tool` cookbook).
+- **Native Citations (`citations: {"enabled": true}`):** Prefer over prompt-based quoting on text/PDFs (`cited_text` does not count toward `max_tokens`); cannot cite raw images, mix cited and uncited documents, or combine with `output_config.format` (`400`; `citations` + `thinking` token accounting `unverified`).
 
-## 7. Migration Defaults for Modern Claude Models `[Claude docs]`
+## 7. Tool Authoring & Parallelism Controls `[Claude docs]`
 
-When updating prompts built for earlier Claude generations, specify exact desired behavior and soften aggressive anti-laziness wording (`"CRITICAL: You MUST..."` → neutral `"Use [tool] when..."`). (For prefill removal and adaptive thinking / history migration, see `../shared/output-and-formatting.md` and `../shared/thinking-and-effort.md`.)
+- **Tool schemas & examples:** Write 3–4+ sentence `description`s covering purpose, when *and when not* to call, parameter semantics, and limits; namespace tools by service and consolidate related actions. Add `input_examples` on complex/nested user-defined tools (must validate against `input_schema`; unsupported on server/computer-use tools).
+- **Force sequential calls:** Set `tool_choice: {"type": "auto", "disable_parallel_tool_use": true}` inside `tool_choice` (never top-level) on the generating turn (incompatible with Programmatic Tool Calling).
+
+## 8. Migration Defaults for Modern Claude Models `[Claude docs]`
+
+When updating prompts built for earlier Claude generations, specify exact desired behavior and soften aggressive anti-laziness wording (`"CRITICAL: You MUST..."` → neutral `"Use [tool] when..."`). Load `shared/output-and-formatting.md` and `shared/thinking-and-effort.md` directly from `SKILL.md` for prefill removal and adaptive-thinking migration.

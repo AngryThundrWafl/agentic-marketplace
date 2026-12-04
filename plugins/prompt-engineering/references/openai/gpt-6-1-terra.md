@@ -14,13 +14,13 @@ Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limit
 | **Model ID** | `gpt-6.1-terra` |
 | **Tier & Workload Profile** | Balanced production, visual reasoning, document parsing, technical drawings, natural writing |
 | **Context / Output** | `1,050,000` (`1.05M`) context (~`922,000` input max); `128,000` max output |
-| **`reasoning.effort` Support** | `low`, `medium`, `high` (`xhigh`/`max`/`none`: `unverified`) |
+| **`reasoning.effort` Support** | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
 | **Default `reasoning.effort`** | `medium` |
 | **`text.verbosity`** | `low`, `medium` (default), `high` |
-| **Sampling Overrides** | Unsupported (`temperature`, `top_p`, `top_k` ignored/stripped/rejected) |
+| **Sampling Overrides** | Unsupported when reasoning is active (`none` allows `temperature`/`top_p`) |
 
-## 2. Terra-Specific Guidance & Gaps `[Vendor]` `[General]`
+## 2. Terra-Specific Guidance `[Vendor]` `[General]`
 
-- **When to choose Terra:** Use for balanced production workloads, visual/document parsing, technical drawings, and natural-sounding prose.
-- **Effort ceiling:** Stick to verified `low`, `medium`, and `high` `reasoning.effort` levels (`xhigh`/`max`/`none` are `unverified`).
+- **When to choose Terra:** Use for balanced production workloads, visual/document parsing, technical drawings, computer use, and natural-sounding prose.
+- **Effort selection:** Use `"none"` or `"low"` for fast visual/document extraction and `"high"`–`"max"` for dense technical drawings or multi-step screen tasks.
 - **Control prose length via `text.verbosity`:** Adjust `text.verbosity` (`low`, `medium`, `high`) rather than modifying `reasoning.effort` to control answer length.

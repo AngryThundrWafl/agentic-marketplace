@@ -1,6 +1,6 @@
 ---
 name: Condensed Claude prompt templates
-covers: Condensed Claude starter prompt skeletons (general task, agentic/coding, long-context grounded Q&A)
+covers: Condensed Claude starter prompt skeletons (general task, agentic/coding, long-context grounded Q&A, large tool catalogs via Tool Search/PTC, server compaction, context editing, Memory tool)
 ---
 
 # Condensed Claude Prompt Templates
@@ -63,3 +63,10 @@ Answer strictly from the provided documents, ignoring outside memory. If unsuppo
 <instructions>Extract verbatim numbered passages in <quotes> first, then write your answer in <info> citing those quote numbers.</instructions>
 <query>{{question}}</query>
 ```
+
+## 4. Large Tool Catalogs, Server Compaction & Memory `[Claude docs]`
+
+- **Tool Search (`>=10` tools / `>10k` tokens):** Pair `tool_search_tool_regex_20251119` or `_bm25_20251119` with `defer_loading: true` on rare tools, keeping the search tool plus 3–5 frequent tools non-deferred (all-deferred → `400`; omit `cache_control` on deferred tools). Instruct Claude to search for tool schemas before guessing parameters.
+- **Programmatic Tool Calling (PTC):** Set `allowed_callers: ["code_execution_20260120"]` on fan-out/filter tools so loops and aggregations execute in Python without polluting context (`disable_parallel_tool_use` incompatible; `strict: true` + `allowed_callers` SDK matrix `unverified`).
+- **Compaction & Context Editing:** With `compact-2026-01-12` (`compact_20260112`), custom `instructions` (`<=16,384` chars) *replace* the default summary prompt completely—require verbatim restatement of the original question, active constraints, and decisions; set `pause_after_compaction: true` to inspect/re-inject turns. For `context-management-2025-06-27`, `clear_tool_uses_20250919` leaves placeholders and breaks prefix cache from the edit point (clear enough tokens to outweigh re-caching); `clear_thinking_20251015` prunes old thinking blocks (`keep` cache behavior on preserved-thinking `5.2`/`5.5` `unverified`).
+- **Memory Tool (`memory_20250818`):** Auto-injects a protocol to check `/memories` first; enforce trailing-slash path containment and sanitize untrusted content before writes to prevent persistent memory poisoning.

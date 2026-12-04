@@ -18,6 +18,7 @@ covers: Thinking Machines Lab Inkling 2 Mini (thinkingmachines/Inkling-2-Mini an
 
 - **`reasoning_effort` presets (`chat_template.jinja`):** `"none"` (`0.0`), `"minimal"` (`0.1`), `"low"` (`0.2`), `"medium"` (`0.7`), `"high"` (`0.9`, default), `"xhigh"` (`0.99`), `"max"` (`0.99`), or any float in `[0.0, 0.99]` (out-of-range floats or unknown strings raise a template exception).
 - **Reasoning cannot be fully disabled:** `"none"` (`0.0`) may still emit a short reasoning block (CoT text does not expose all internal reasoning).
+- **Template tokens & vLLM parser flags:** `chat_template.jinja` wraps turns with `<|message_system|>`, `<|message_user|>`, `<|message_model|>`, and `<|message_tool|>`, injecting `reasoning_effort` in `system`. Official vLLM serving uses `--reasoning-parser inkling --tool-call-parser inkling --enable-auto-tool-choice`. (`top_p`/`top_k` values in `generation_config.json` remain `unverified` directly from upstream.)
 - **Multi-turn tool history:** In tool-call JSON, `args` must be a parsed object, not a JSON string.
 
 ## 3. Starter Skeleton & Operational Guardrails `[Vendor]` `[General]`

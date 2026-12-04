@@ -1,6 +1,6 @@
 ---
 name: Model delta matrix across Claude, Google Gemini, OpenAI, and open-weight families
-covers: Side-by-side matrix of covered Claude models, Google Gemini (Gemini 4 and 3.8 Flash), OpenAI GPT-6 (`gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`), and open-weight families
+covers: Side-by-side matrix of covered Claude models, Google Gemini (Gemini 4 and 3.8 Flash), OpenAI GPT-6 (`gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`), and open-weight families (DeepSeek-R1/0528, Qwen3/3.5, gpt-oss, Llama 3.3/4, Inkling 2 Mini)
 ---
 
 # Model Delta Matrix
@@ -22,29 +22,30 @@ For legacy Claude models (`Fable 5.1`, `Fable 5`, `Opus 5`, `Opus 4.8`, `Sonnet 
 
 | Model | Default `thinking_level` / Controls | Context / Output Cap | Top Gotchas & Best For |
 | :--- | :--- | :--- | :--- |
-| **`gemini-4-carbon`** | `low`, `medium` (default), `high` | `1,048,576` unified / `64K` sync (1M via `background=true` / `continuation_token`) | Custom sampling ignored; must echo `thought_signature` (`400` if omitted). Hardest verification & long-horizon coding. |
-| **`gemini-4-neon`** | `low`, `medium`, `high` (default), `xhigh` | `1,048,576` unified / `64K` sync (1M long decode) | Custom sampling ignored; Office/ODF supported. Carbon-grade reasoning with faster turnaround. |
-| **`gemini-4-hydrogen`** | `low`, `medium`, `high` (default), `xhigh` (`MINIMAL`/`thinking_budget` → `400`) | `1,048,576` unified / `65,536` stream (1M long decode) | Custom sampling ignored; **implicit caching only** (`>=4,096` tokens). Default workhorse for fast coding & agentic loops. |
-| **`gemini-4-argon`** | `low`, `medium`, `high` (default), `xhigh` | `1,048,576` unified / `64K` sync (1M long decode) | Custom sampling ignored; per-item `media_resolution`. Lower token spend per turn than Carbon. |
-| **`gemini-3.8-flash`** | `low`, `medium` (default), `high` (`minimal`/`thinking_budget` → error) | `1,048,576` in / `65,536` `max_output_tokens` (shared thinking + output) | Keep `temperature=1.0` (lowering risks loops); preserve `thought_signature` or `previous_interaction_id`; tight `max_output_tokens` at `high` risks `MAX_TOKENS`. |
+| **`gemini-4-carbon`** | `low`, `medium` (default), `high` | `1,048,576` unified / `32K` sync, `64K` stream (1M via `continuationToken` / `background=true`) | Custom sampling ignored; **implicit caching only** (`>=4,096`); echo `thoughtSignature`. Hardest verification & long-horizon coding. |
+| **`gemini-4-neon`** | `low`, `medium`, `high` (default), `xhigh` | `1,048,576` unified / `32K` sync, `64K` stream (1M long decode) | Custom sampling ignored; **implicit caching only** (`>=4,096`); Office/ODF supported. Balanced mid-tier frontier reasoning. |
+| **`gemini-4-hydrogen`** | `low`, `medium`, `high` (default), `xhigh` (`MINIMAL`/`thinking_budget` → `400`) | `1,048,576` unified / `32K` sync, `65,536` stream (1M long decode) | Custom sampling ignored; **implicit caching only** (`>=4,096` tokens). Default workhorse for fast coding & agentic loops. |
+| **`gemini-4-argon`** | `low`, `medium`, `high` (`MINIMAL`/`XHIGH` → `400`) | `1,048,576` unified / `32K` sync, `64K` stream (1M long decode) | Custom sampling ignored; **implicit caching only** (`>=4,096`); per-item `media_resolution`. Lower token spend per turn than Carbon. |
+| **`gemini-3.8-flash`** | `low`, `medium` (default), `high` (`minimal`/`thinking_budget` → error) | `1,048,576` in / `65,536` `max_output_tokens` (shared thinking + output) | Keep `temperature=1.0` (lowering risks loops); implicit + explicit caching (`>=4,096`); preserve `thought_signature` or `previous_interaction_id`. |
 
 ## 4. OpenAI GPT-6 Series (`Astra`, `Sol`, `Terra`, `Luna`) `[Vendor]`
 
 | Model | Default `reasoning.effort` / Controls | Context / Output Cap | Top Gotchas & Best For |
 | :--- | :--- | :--- | :--- |
-| **`gpt-6.2-astra`** | `low`–`max`, default `medium` (`none`/`minimal` unsupported) | `1.05M` (`~922K` in) / `128K` out | `temperature`/`top_p` ignored or rejected; `text.verbosity`; `developer`-first caching. Appends `instructions` *after* `input` and drops reasoning on prefix edits—keep prefixes static. |
-| **`gpt-6.2-sol`** / **`gpt-6.1-sol`** | `low`–`max`, default `medium` (`none`/`minimal` phased out) | `1.05M` / `128K` out | Responses API (`previous_response_id`), `developer`-first caching, `text.format` (`json_schema`/CFG). Cost-efficient workhorse; prune `"be concise"`. |
-| **`gpt-6.1-terra`** | `low`, `medium` (default), `high` | `1.05M` / `128K` out | `developer` role, `text.verbosity`; `temperature`/`top_p` unsupported. Visual reasoning, doc parsing, technical drawings, computer use. |
-| **`gpt-6-luna`** | `low`, `medium` (default), `high` | `1.05M` / `128K` out | `developer` role, `text.format` (`json_schema`/CFG). Fastest, lowest-cost extraction, classification, transformation. |
+| **`gpt-6.2-astra`** | `low`–`max`, default `medium` (`none`/`minimal` → `400`) | `1.05M` (`~922K` in) / `128K` out | `temperature`/`top_p` unsupported; `text.verbosity`; `developer`-first caching + `prompt_cache_options`. Keep prefixes static & preserve `phase`. |
+| **`gpt-6.2-sol`** / **`gpt-6.1-sol`** | `low`–`max`, default `medium` (`none`/`minimal` → `400`) | `1.05M` / `128K` out | Responses API (`previous_response_id` / ZDR encrypted replay), `developer`-first caching, `text.format` (`json_schema`/CFG). Cost-efficient workhorse; prune `"be concise"`. |
+| **`gpt-6.1-terra`** | `none`–`max`, default `medium` | `1.05M` / `128K` out | `developer` role, `text.verbosity`; `temperature`/`top_p` allowed only at `none`. Visual reasoning, doc parsing, technical drawings, computer use. |
+| **`gpt-6-luna`** | `none`–`max`, default `medium` | `1.05M` / `128K` out | Set `"none"`/`"low"` explicitly to avoid `"medium"` latency; `text.format` (`json_schema`/CFG). Fastest, lowest-cost extraction, classification, transformation. |
 
 ## 5. Open-Weight Family Summary `[Vendor]`
 
 | Family / Variant | Thinking / Reasoning Control | Recommended Sampling | Top Structural / Prompt Rule |
 | --- | --- | --- | --- |
-| **DeepSeek-R1** (`671B/37B`, `128K`) | `<think>\n` assistant prefill required | `temp=0.6` (`0.5`–`0.7`), `top_p=0.95` | **No `system` prompt**; all rules in `user`; `\boxed{}` for math. |
-| **DeepSeek-R1-0528** | Automatic (no `<think>\n` prefill) | `temp=0.6`, `top_p=0.95` | `system` supported; `[file name]` & `[webpage X begin]` + `[citation:X]`. |
-| **Qwen3** (`235B-A22B`, `32B`, `32K`/`131K` YaRN) | `enable_thinking=True\|False`; `/think`, `/no_think` | Think: `0.6/0.95/20/0`; Non-think: `0.7/0.8/20/0` | Strip `<think>` from history; **no greedy decoding** in thinking mode. |
+| **DeepSeek-R1** (`671B/37B`, `128K`) | `<think>\n` assistant prefill required | `temp=0.6` (`0.5`–`0.7`), `top_p=0.95` | **Zero-shot only, no `system` prompt**; all rules in `user`; `\boxed{}` for math. |
+| **DeepSeek-R1-0528** (`128K` / `163,840` pos) | Automatic (no `<think>\n` prefill) | `temp=0.6`, `top_p=0.95` | `system` supported; `[file name]` & `[webpage X begin]` + `[citation:X]`; `<｜tool▁calls▁begin｜>` tool tokens. |
+| **Qwen3** (`235B-A22B`, `32B`, `32K`/`131K` YaRN) | `enable_thinking=True\|False`; `/think`, `/no_think` | Think: `0.6/0.95/20/0`; Non-think: `0.7/0.8/20/0` | Strip `<think>` from history; **no greedy decoding** in thinking mode; `<tools>` + `<tool_call>`. |
 | **Qwen3-2507** (`Instruct` / `Thinking`, `262K`/`1M` DCA) | Single-mode weights (`Thinking` injects `<think>`) | Same mode-matched presets as Qwen3 | Parse `</think>` (`151668`) on `Thinking-2507`; strip history `<think>`. |
-| **OpenAI `gpt-oss`** (`120b`, `20b`) | `Reasoning: low \| medium \| high` in `system` | `unverified` | **Harmony format mandatory**; custom rules in `developer`; hide `analysis`. |
-| **Meta Llama 3.3** (`70B`, `128K`) & **Llama 4** (`Scout` `10M`, `Maverick` `1M`) | None (`unverified`) | `unverified` | Distinct headers/stops (`<\|eot_id\|>` vs `<\|eot\|>`); Pythonic `[func(k=v)]` tools; external Llama Guard. |
-| **Inkling 2 Mini** (`1M`) | `reasoning_effort` (`0.0`–`0.99` / `"none"`..`"max"`, default `0.9`) | `do_sample: true`, `temp=1.0` | `<\|message_*\|>` + `<\|content_*\|>` blocks; cap `max_tokens`/turns & sandbox tools. |
+| **Qwen3.5** (`397B-A17B`, `27B`, `9B`, `262K`) | `chat_template_kwargs.enable_thinking` (`<=9B` off default) | Think: `1.0/0.95/20/0` + `presence_penalty=1.5` (**coding: `0.6`/`0.0`**) | Non-zero `presence_penalty` causes syntax drift in coding; strip history `<think>`. |
+| **OpenAI `gpt-oss`** (`120b`, `20b`, `128K`) | `Reasoning: low \| medium \| high` in `system` | `temp=1.0`, `top_p=1.0` | **Harmony format mandatory**; custom rules in `developer`; hide `analysis`; raise local ctx from short defaults. |
+| **Meta Llama 3.3** (`70B`, `128K`) & **Llama 4** (`Scout` `10M`, `Maverick` `1M`) | None (`unverified`) | `3.3` & `Scout`: `temp=0.6`, `top_p=0.9` (`Maverick`: `unverified`) | Distinct headers/stops (`<\|eot_id\|>` vs `<\|eot\|>`); Pythonic `[func(k=v)]` tools (no `<\|python_tag\|>` on 4); external Llama Guard. |
+| **Inkling 2 Mini** (`1M`) | `reasoning_effort` (`0.0`–`0.99` / `"none"`..`"max"`, default `0.9`) | `do_sample: true`, `temp=1.0` | `<\|message_*\|>` + `<\|content_*\|>` blocks; vLLM `--reasoning-parser inkling --tool-call-parser inkling`; cap turns & sandbox. |

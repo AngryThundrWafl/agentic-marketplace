@@ -20,10 +20,11 @@ covers: Gemini 3.8 Flash (gemini-3.8-flash), 1M input / 65K output limits, think
 - **Keep `temperature=1.0` (default):** Lowering `temperature` risks output degradation, loops, or unnatural formatting constraints.
 - **Migration cleanup:** Update model string to `gemini-3.8-flash`, replace `thinking_budget` → `thinking_level` (`"minimal"` → `"low"`), drop deprecated `top_p`/`top_k`/`candidate_count` overrides, and replace prefilled model turns with standard history or `previous_interaction_id`.
 
-## 3. Multi-Turn `thought_signature`, Tools & Structured Outputs `[Vendor]`
+## 3. Multi-Turn `thought_signature`, Caching, Tools & Structured Outputs `[Vendor]`
 
 - **`thought_signature` continuity:** Rely on `google-genai` / `@google/genai` chat history objects or Interactions API `previous_interaction_id` / `store: true`; raw REST callers must echo `thoughtSignature` verbatim (`400` if omitted).
-- **Structured outputs:** Pair `response_mime_type="application/json"` with `response_schema` / `response_json_schema` alongside function calling and `thinking_level` (leave `max_output_tokens` headroom above thinking tokens).
+- **Context caching:** Supports automatic implicit caching (`>=4,096` tokens) and explicit `caches.create` (`>=4,096` min tokens, configurable `ttl` / `expire_time`; verify hits via `usage_metadata.cached_content_token_count`).
+- **Structured outputs & function calling:** Pair `response_mime_type="application/json"` with `response_schema` / `response_json_schema` alongside function calling (`VALIDATED` mode applies when combining built-in tools + structured outputs) and `thinking_level` (leave `max_output_tokens` headroom above thinking tokens).
 
 ## 4. Prompting Patterns & Starter Skeleton `[Vendor]` `[General]`
 

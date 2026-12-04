@@ -32,12 +32,12 @@ Copy concrete settings (thinking/reasoning control, `effort`, structured-output 
 | `Chat / Agent/Tools` (harness-managed) | Specify model-level settings (`effort`, `thinking`, schema) only; note in `Limitations` that the harness manages history, streaming, retries, permissions, and timeouts automatically. |
 
 ### Step 5 — Design At Least 3 Tests With Grading Methods
-Cover (1) **Happy path**, (2) **Edge / adversarial / guardrail** (missing/ambiguous input, long-context grounding, indirect injection, refusal, or confirmation gate), and (3) **Format / schema / regression** (truncation counts as failure). Assign a grading tier to each:
+Cover (1) **Happy path**, (2) **Edge / adversarial / guardrail** (missing/ambiguous input, long-context grounding, indirect injection, refusal, or confirmation gate), and (3) **Format / schema / regression** (truncation counts as failure). On `Agent/Tools` surfaces, include **execution-trace assertions** (tool selection, argument schemas, error recovery, step efficiency). Assign a grading tier to each:
 
 | Condition Type | Grading Tier | Requirement |
 | --- | --- | --- |
 | Deterministic checks (schema, regex, exact keys) | `code-based` | Prefer first wherever deterministic assertions apply. |
-| Nuanced judgment (tone, reasoning quality, grounding) | `LLM-based` | Include auto-fail rubric, discrete `<result>` tags, and grader thinking enabled. |
+| Nuanced judgment (tone, reasoning quality, grounding) | `LLM-based` | Include auto-fail rubric, discrete `<result>` tags, and grader thinking enabled; calibrate recurring judges against a human golden split, and prefer order-swapped pairwise A/B comparisons (penalizing verbosity) when ranking variants. |
 | Subjective / non-automatable checks | `human` | Reserve for what automation cannot score reliably. |
 
 ### Step 6 — Version & Iterate (One Change Per Iteration)

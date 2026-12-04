@@ -1,6 +1,6 @@
 ---
 name: Claude Sonnet 5.5 prompting reference
-covers: Claude Sonnet 5.5 (effort calibration, initiative/scope, between_tools thinking, JSON reasoning, progress updates, tool use, mid-turn messages, coding verification, visual tools, refusals)
+covers: Claude Sonnet 5.5 (effort calibration, initiative/scope, between_tools thinking, JSON reasoning, progress updates, tool use, Advisor tool, mid-turn messages, coding verification, visual tools, refusals)
 ---
 
 # Claude Sonnet 5.5
@@ -62,6 +62,7 @@ When you change code that can be run, built, or type-checked, run a real check t
 ```
 
 - **Visual inputs:** Supply a crop/zoom/image-code tool (`multimodal-crop-tool` cookbook) for charts (`high` + tools beats `max` without tools) and dense technical drawings (`high`+).
+- **Advisor Tool (`advisor-tool-2026-03-01`):** Declare `type: "advisor_20260301"`, `name: "advisor"` paired with a higher-tier `Opus`/`Fable`/`Mythos` advisor (lower-tier → `400`; set `max_uses` and optional `caching: {"type": "ephemeral", "ttl": "5m"|"1h"}`; exact `5.5`/`5.2` allowlist `unverified`). State explicit escalation triggers (architectural forks, recurring error loops, final validation); `advisor()` takes zero arguments (server forwards full history), and raw API callers must echo `server_tool_use` + `advisor_tool_result` (`advisor_redacted_result`) verbatim.
 
 ## 5. Safeguard Refusals `[Claude docs]`
 

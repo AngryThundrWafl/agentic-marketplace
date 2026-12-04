@@ -22,5 +22,6 @@ Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limit
 ## 2. Astra-Specific Behavior & Anti-Patterns `[Vendor]` `[General]`
 
 - **Literal execution & assumption-making:** `gpt-6.2-astra` keeps execution moving with reasonable assumptions—prune redundant legacy `"be concise"` rules, and instruct explicitly to ask clarifying questions if ambiguity should pause execution.
-- **Avoid unsupported effort levels:** Do not pass `reasoning.effort: "none"` or `"minimal"` (unsupported on `gpt-6.2-astra`); use `"low"` for fast turns.
-- **Preserve static prefixes:** Place reusable system rules in the first `developer` item in `input` and keep `previous_response_id` history append-only so reasoning items are not dropped.
+- **Avoid unsupported effort levels (`400`):** Passing `reasoning.effort: "none"` or `"minimal"` on `gpt-6.2-astra` triggers **HTTP 400**; migrate legacy `none`/`minimal` configs to `"low"`.
+- **Preserve static prefixes:** Place reusable system rules in the first `developer` item in `input` and keep `previous_response_id` history append-only (preserving assistant `phase`) so reasoning items are not dropped.
+- **Agentic coding (`apply_patch`, `shell`, `mcp`):** Grant explicit autonomy for non-destructive reversible edits, specify observable `"Done when"` checks calibrated to patch risk, and state precedence when `AGENTS.md`/skills coexist with user prompts.

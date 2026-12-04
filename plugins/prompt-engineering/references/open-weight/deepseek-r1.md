@@ -11,7 +11,7 @@ covers: DeepSeek-R1, DeepSeek-R1-Zero, distilled dense checkpoints, DeepSeek-R1-
 | :--- | :--- | :--- | :--- | :--- |
 | **DeepSeek-R1** | `0.5`–`0.7` (`0.6` rec.) | `0.95` | `128K` ctx / `32,768` eval max | Prefill `<think>\n` at output start |
 | **DeepSeek-R1-Distill-*** (`Qwen-1.5B..32B`, `Llama-8B/70B`) | `0.5`–`0.7` (`0.6` rec.) | `0.95` | Base model ctx | Use DeepSeek-R1 settings/tokenizers (not base Qwen2.5/Llama defaults) |
-| **DeepSeek-R1-0528** | `0.6` | `0.95` | `unverified` ctx / `64K` eval max | Automatic (no `<think>\n` prefill needed) |
+| **DeepSeek-R1-0528** | `0.6` | `0.95` | `128K` ctx (`163,840` `max_position_embeddings`) / `64K` eval max | Automatic (no `<think>\n` prefill needed) |
 | **DeepSeek-R1-0528-Qwen3-8B** | `0.6` | `0.95` | `Qwen3-8B` ctx | Run like `Qwen3-8B` with `DeepSeek-R1-0528` tokenizer config |
 
 *(Avoid greedy decoding `temperature=0` or sampling outside `0.5`–`0.7`—causes endless repetition and incoherent outputs; `TopK`/`MinP`/`Presence Penalty` are `unverified`.)* `[Vendor]`
@@ -49,4 +49,4 @@ covers: DeepSeek-R1, DeepSeek-R1-Zero, distilled dense checkpoints, DeepSeek-R1-
   - Wrap retrieved pages as `[webpage X begin]...[webpage X end]`.
   - Require inline `[citation:X]` at sentence ends, multi-source synthesis, and matching user language.
   - Cap at `<=10` list bullets / `<=5` summary points, with no unprovided content.
-- **Tool calling & few-shot:** Tool-calling wire format, grammar-constrained JSON, and few-shot guidance are `unverified` in both cards (zero-shot directives shown). `[Vendor]`
+- **Zero-shot & tool calling:** Use **zero-shot prompts only** on R1 (few-shot examples consistently degrade CoT reasoning). R1-0528 adds native JSON output and function calling via `<｜tool▁calls▁begin｜>` / `<｜tool▁calls▁end｜>` special tokens—preserve exact special tokens in local quantization/runner templates so tool calls do not leak into plain text (multi-turn `<think>` stripping rules in `tokenizer_config.json` remain `unverified`). `[Vendor]`
