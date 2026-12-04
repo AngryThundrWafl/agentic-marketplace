@@ -41,8 +41,6 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: ./.github/actions/setup-repo
-        with:
-          install-harness-clis: "true"
 
       - name: Run Promptfoo skill evals
         id: run-evals
@@ -51,21 +49,13 @@ jobs:
           EVAL_GRADER_PROVIDER: copilot
           COPILOT_MODEL: ${{ inputs.model || 'claude-haiku-5.5' }}
           COPILOT_GRADER_MODEL: ${{ inputs.model || 'claude-haiku-5.5' }}
-          COPILOT_CLI_PATH: copilot
           GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
         run: |
-          set +e
           npx --yes promptfoo@0.127.0 eval \
             -c evals/promptfooconfig.yaml \
             --no-cache \
             -o eval-results.json
-          status=$?
-          set -e
-          if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then
-            echo "Promptfoo exited with runtime error code $status"
-            exit "$status"
-          fi
 
       - name: Summarize eval results
         if: always()
