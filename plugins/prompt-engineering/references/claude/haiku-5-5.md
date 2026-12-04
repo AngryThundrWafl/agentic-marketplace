@@ -1,6 +1,6 @@
 ---
 name: Claude Haiku 5.5 prompting reference
-covers: Claude Haiku 5.5 (effort vs budget_tokens, search grounding with dates, JSON + tools with thinking off, early stopping, coding verification, chatbot adherence, reasoning leakage, refusals)
+covers: Claude Haiku 5.5 (effort vs budget_tokens, search grounding with dates, JSON + tools with thinking off, Advisor tool, early stopping, coding verification, chatbot adherence, reasoning leakage, refusals)
 ---
 
 # Claude Haiku 5.5
@@ -61,6 +61,7 @@ The rules in this system prompt hold for the whole conversation. Keep to them wh
 ```
 
 - **Reasoning text in user-facing replies:** Occurs mostly with thinking off or at `low`; switch to adaptive thinking at `medium`.
+- **Advisor Tool (`advisor-tool-2026-03-01`):** Pair Haiku 5.5 as executor with a higher-tier `Opus`/`Fable`/`Mythos` advisor (`type: "advisor_20260301"`, `name: "advisor"`, `max_uses`, optional `caching`; exact `5.5`/`5.2` allowlist `unverified`) for complex escalations. Specify exact escalation triggers in `system`, note `advisor()` takes no parameters, and echo `server_tool_use` / `advisor_tool_result` (`advisor_redacted_result`) verbatim in multi-turn raw API history.
 
 ## 6. Safeguard Refusals `[Claude docs]`
 

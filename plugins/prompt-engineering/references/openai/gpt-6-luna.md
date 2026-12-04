@@ -14,13 +14,13 @@ Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limit
 | **Model ID** | `gpt-6-luna` |
 | **Tier & Workload Profile** | Fastest, lowest-cost tier for high-volume structured extraction, classification, transformation |
 | **Context / Output** | `1,050,000` (`1.05M`) context (~`922,000` input max); `128,000` max output |
-| **`reasoning.effort` Support** | `low`, `medium`, `high` (`none`/`xhigh`/`max`: `unverified`) |
-| **Default `reasoning.effort`** | `unverified` |
+| **`reasoning.effort` Support** | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| **Default `reasoning.effort`** | `medium` |
 | **`text.verbosity`** | `low`, `medium` (default), `high` |
-| **Sampling Overrides** | Unsupported (`temperature`, `top_p`, `top_k` ignored/stripped/rejected) |
+| **Sampling Overrides** | Unsupported when reasoning is active (`none` allows `temperature`/`top_p`) |
 
-## 2. Luna-Specific Guidance & Gaps `[Vendor]` `[General]`
+## 2. Luna-Specific Guidance `[Vendor]` `[General]`
 
 - **When to choose Luna:** Use for high-throughput, cost-sensitive classification, extraction, and transformation pipelines.
-- **Set `reasoning.effort` explicitly:** Because the default `reasoning.effort` is `unverified`, specify `"low"` (or `"medium"`/`"high"` as needed) explicitly rather than relying on defaults.
+- **Override the `"medium"` default for throughput:** Explicitly set `reasoning.effort: "none"` or `"low"` on high-volume extraction/classification so defaults do not add `"medium"` reasoning latency and token spend.
 - **Pair with `text.format` (`json_schema`):** For extraction/classification, enforce schema adherence via `text.format` CFG rather than few-shot formatting hacks.

@@ -6,7 +6,7 @@ Run every check below against your finished prompt deliverable before returning 
 
 - [ ] **Author-only boundary respected:** Deliverable authors a prompt that enables the target agent to perform the requested work and research; the prompt creator did not execute target tasks, pre-solve examples, or run unnecessary domain, codebase, or web research.
 - [ ] **Target recorded first:** Exact model ID/family and deployment surface (`API`, `chat`, `agent`, `batch`, or `self-hosted`) are explicitly stated in `Target`.
-- [ ] **Migration source recorded (when porting):** Source model is named so obsolete scaffolding is audited and pruned before adding new instructions.
+- [ ] **Migration source recorded (when porting):** Source model (or family/era when only that was supplied) is named in `Target` so obsolete scaffolding is audited and pruned before adding new instructions.
 - [ ] **Matching reference files loaded before drafting:** Loaded the target model file first (since model-specific behavior overrides general defaults) plus only the relevant topic reference files.
 - [ ] **Spec locked before prompt:** `Spec` defines SMART success criteria, input/output boundaries, failure modes, guardrails, and latency/cost budget prior to drafting `Prompt`.
 - [ ] **Grounded techniques only:** Every technique in `Prompt` and `Why` traces directly to the loaded reference file(s), with cross-section syntheses tagged `[General]` in `Why` and `Limitations`.
@@ -37,4 +37,4 @@ Verify zero violations against the loaded model and topic reference file(s):
 - [ ] **Structured output failure handling (API/Self-hosted surfaces only, when used):** Truncation (`max_tokens` / `LENGTH`) and safeguard refusals fail closed rather than silently accepting partial JSON.
 - [ ] **Long-context placement & grounding (when applicable):** Source data sits above queries/instructions with explicit verbatim quote or citation grounding.
 - [ ] **Raw-API multi-turn & streaming plumbing (API/Self-hosted surfaces only):** Streaming thresholds, `max_tokens` headroom, and thinking/reasoning history retention or stripping match the target API's exact rules (harness-managed surfaces omit these from prompt text).
-- [ ] **Grading tiers fit criteria:** Deterministic checks use `code-based` grading; nuanced judgment uses `LLM-based` grading with explicit auto-fail rubrics, discrete `<result>` tags, and grader thinking enabled; `human` grading is reserved for genuinely non-automatable checks.
+- [ ] **Grading tiers & agent trace coverage:** Deterministic checks use `code-based` grading; `Agent/Tools` deliverables assert execution traces (tool choice, arguments, error recovery); nuanced `LLM-based` checks use explicit auto-fail rubrics, discrete `<result>` tags, grader thinking, human-golden calibration for recurring judges, and order-swapped pairwise A/B (with anti-verbosity rubric) when ranking iterations; `human` grading is reserved for non-automatable checks.

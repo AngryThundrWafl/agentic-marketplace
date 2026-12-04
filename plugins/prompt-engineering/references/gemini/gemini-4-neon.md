@@ -1,6 +1,6 @@
 ---
 name: Google Gemini 4 Neon prompting reference
-covers: gemini-4-neon role, speed profile, thinking_level support/defaults, and unverified variant gaps
+covers: gemini-4-neon role, speed profile, thinking_level support/defaults, and implicit-only caching
 ---
 
 # Google Gemini 4 Neon (`gemini-4-neon`)
@@ -17,7 +17,7 @@ Load alongside `gemini/core.md` (from `SKILL.md`) for shared Gemini 4 context li
 | **Supported `thinking_level`** | `low`, `medium`, `high`, `xhigh` |
 | **Default `thinking_level`** | `high` |
 | **Sampling Overrides** | Ignored (`temperature`, `top_p`, `top_k` omitted) |
-| **Context Caching** | Implicit automatic (`>=4,096` tokens); explicit caching `unverified` |
+| **Context Caching** | **Implicit caching only** (`>=4,096` tokens, up to 95% discount); explicit caching **unsupported** |
 
 ## 2. Prompting & Anti-Patterns `[Vendor]` `[General]`
 

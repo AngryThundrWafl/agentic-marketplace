@@ -1,6 +1,6 @@
 ---
 name: Google Gemini 4 Carbon prompting reference
-covers: gemini-4-carbon role, speed profile, thinking_level support/defaults, and unverified variant gaps
+covers: gemini-4-carbon role, speed profile, thinking_level support/defaults (low/medium/high), and implicit-only caching
 ---
 
 # Google Gemini 4 Carbon (`gemini-4-carbon`)
@@ -14,13 +14,13 @@ Load alongside `gemini/core.md` (from `SKILL.md`) for shared Gemini 4 context li
 | **Model ID** | `gemini-4-carbon` |
 | **Role & Speed Profile** | Flagship heavy reasoning, scientific/security verification, long-horizon coding (`deliberate`) |
 | **Context / Output** | `1,048,576` unified context; `65,536` (`64K`) foreground output (up to 1M via long decode) |
-| **Supported `thinking_level`** | `low`, `medium`, `high` (`xhigh`: `unverified`) |
+| **Supported `thinking_level`** | `low`, `medium`, `high` (`MINIMAL` / `XHIGH` unsupported) |
 | **Default `thinking_level`** | `medium` |
 | **Sampling Overrides** | Ignored (`temperature`, `top_p`, `top_k` omitted) |
-| **Context Caching** | Implicit automatic (`>=4,096` tokens); explicit caching `unverified` |
+| **Context Caching** | **Implicit caching only** (`>=4,096` tokens, up to 95% discount); explicit caching **unsupported** |
 
 ## 2. Prompting & Anti-Patterns `[Vendor]` `[General]`
 
 - **When to choose Carbon:** Use for deliberate, multi-step verification, security audits, or complex architecture tasks where reasoning depth outweighs turn speed.
-- **Avoid legacy thinking controls:** Use `thinking_level` (`low`, `medium`, `high`) rather than `thinking_budget`; do not assume `xhigh` support (`unverified`).
+- **Valid `thinking_level` values:** Use `low`, `medium`, or `high` rather than `thinking_budget` or `xhigh`/`minimal`.
 - **Context-first ordering:** Place large repositories or documents before `<task>` and anchor with `"Based on the context above..."`.

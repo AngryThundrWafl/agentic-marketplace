@@ -9,7 +9,7 @@ Use this leaf procedure to design, tune, migrate, and version prompts using the 
 ### Step 1 — Identify Target, Surface & Reference Precedence
 - **Exact model ID / family:** Record the exact model ID from the `SKILL.md` target table.
 - **Deployment surface:** `Messages API`, `Responses API`, `GenerateContent / Interactions API`, `Chat`, `Agent/Tools`, `Batch`, or `Self-hosted` (`vLLM`, `SGLang`, `Transformers`, `openai-harmony`).
-- **Migration source (if porting):** Name the source model so obsolete scaffolding (deprecated API parameters, incompatible chat tokens, aggressive tool-trigger wording, legacy verification nudges) is audited and pruned before adding new instructions.
+- **Migration source (if porting):** Explicitly name the source model (or source family/era when no checkpoint is supplied, e.g., `Claude legacy (pre-4.6)`) in `Target` rather than disclaiming that the model is unspecified, so obsolete scaffolding (deprecated API parameters, incompatible chat tokens, aggressive tool-trigger wording, legacy verification nudges) is audited and pruned before adding new instructions.
 - **Reference precedence:** Apply the **model-specific file first** whenever it overrides general topic guidance (or its family `core.md`), and ground cross-family ports in `shared/overlap-and-porting.md` / `shared/model-delta-matrix.md`.
 
 ### Step 2 — Write the Spec First
@@ -32,12 +32,12 @@ Copy concrete settings (thinking/reasoning control, `effort`, structured-output 
 | `Chat / Agent/Tools` (harness-managed) | Specify model-level settings (`effort`, `thinking`, schema) only; note in `Limitations` that the harness manages history, streaming, retries, permissions, and timeouts automatically. |
 
 ### Step 5 — Design At Least 3 Tests With Grading Methods
-Cover (1) **Happy path**, (2) **Edge / adversarial / guardrail** (missing/ambiguous input, long-context grounding, indirect injection, refusal, or confirmation gate), and (3) **Format / schema / regression** (truncation counts as failure). Assign a grading tier to each:
+Cover (1) **Happy path**, (2) **Edge / adversarial / guardrail** (missing/ambiguous input, long-context grounding, indirect injection, refusal, or confirmation gate), and (3) **Format / schema / regression** (truncation counts as failure). On `Agent/Tools` surfaces, include **execution-trace assertions** (tool selection, argument schemas, error recovery, step efficiency). Assign a grading tier to each:
 
 | Condition Type | Grading Tier | Requirement |
 | --- | --- | --- |
 | Deterministic checks (schema, regex, exact keys) | `code-based` | Prefer first wherever deterministic assertions apply. |
-| Nuanced judgment (tone, reasoning quality, grounding) | `LLM-based` | Include auto-fail rubric, discrete `<result>` tags, and grader thinking enabled. |
+| Nuanced judgment (tone, reasoning quality, grounding) | `LLM-based` | Include auto-fail rubric, discrete `<result>` tags, and grader thinking enabled; calibrate recurring judges against a human golden split, and prefer order-swapped pairwise A/B comparisons (penalizing verbosity) when ranking variants. |
 | Subjective / non-automatable checks | `human` | Reserve for what automation cannot score reliably. |
 
 ### Step 6 — Version & Iterate (One Change Per Iteration)
@@ -53,7 +53,7 @@ Deliver exactly these sections so every prompt is reproducible, auditable, and t
 ## 1. Target
 - Model: <exact model ID / family>
 - Surface: <Messages API | Responses API | GenerateContent | Chat | Agent/Tools | Batch | Self-hosted>
-- Migration from: <none | source model>
+- Migration from: <none | source model or family/era (e.g., Claude legacy)>
 - Reference files loaded: <list>
 
 ## 2. Spec

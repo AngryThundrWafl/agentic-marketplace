@@ -2,7 +2,7 @@
 name: skill-creator
 description: Creates, refactors, and audits portable Agent Skills (SKILL.md, frontmatter, references, scripts) against the agentskills.io spec and Anthropic authoring best practices. Use when writing a new skill, restructuring an existing one, reviewing a skill or plugin for compliance, or fixing skill triggering.
 metadata:
-  version: "1.8.2"
+  version: "1.9.0"
 ---
 
 # Skill Creator
@@ -38,7 +38,7 @@ Load only the resources needed for the active task so startup and runtime contex
 | **Gemini** | Google Gemini 4 Argon (`gemini-4-argon`) | [references/pack/gemini/gemini-4-argon.md](references/pack/gemini/gemini-4-argon.md) |
 | **Gemini** | Google Gemini 3.8 Flash (`gemini-3.8-flash`) | [references/pack/gemini/gemini-3-8-flash.md](references/pack/gemini/gemini-3-8-flash.md) |
 | **Open-Weight** | DeepSeek-R1 & DeepSeek-R1-0528 | [references/pack/open-weight/deepseek-r1.md](references/pack/open-weight/deepseek-r1.md) |
-| **Open-Weight** | Qwen3 (`235B-A22B`, `32B`, `2507` variants) | [references/pack/open-weight/qwen3.md](references/pack/open-weight/qwen3.md) |
+| **Open-Weight** | Qwen3 & Qwen3.5 (`235B-A22B`, `32B`, `2507`, `3.5`) | [references/pack/open-weight/qwen3.md](references/pack/open-weight/qwen3.md) |
 | **Open-Weight** | OpenAI `gpt-oss` (`120b`, `20b`) & Harmony | [references/pack/open-weight/gpt-oss.md](references/pack/open-weight/gpt-oss.md) |
 | **Open-Weight** | Meta Llama 3.3 & Llama 4 (`Scout`, `Maverick`) | [references/pack/open-weight/llama.md](references/pack/open-weight/llama.md) |
 | **Open-Weight** | Thinking Machines Inkling 2 Mini (`Inkling-2-Mini`, `oQ4e-mtp`) | [references/pack/open-weight/inkling.md](references/pack/open-weight/inkling.md) |
@@ -47,8 +47,8 @@ Load only the resources needed for the active task so startup and runtime contex
 | **Shared** | Output formatting, prefill migration, JSON structured outputs | [references/pack/shared/output-and-formatting.md](references/pack/shared/output-and-formatting.md) |
 | **Shared** | Adaptive thinking, `output_config.effort`, caching | [references/pack/shared/thinking-and-effort.md](references/pack/shared/thinking-and-effort.md) |
 | **Shared** | Tool steering, parallelism, subagents, coding guardrails | [references/pack/shared/tools-and-agents.md](references/pack/shared/tools-and-agents.md) |
-| **Shared** | Hallucination reduction, consistency, injection & leak defenses | [references/pack/shared/guardrails.md](references/pack/shared/guardrails.md) |
-| **Shared** | Success criteria, evals, automated grading, latency tuning | [references/pack/shared/evals-and-latency.md](references/pack/shared/evals-and-latency.md) |
+| **Shared** | Hallucinations, consistency, injection, refusals & safety filters | [references/pack/shared/guardrails.md](references/pack/shared/guardrails.md) |
+| **Shared** | Success criteria, pairwise A/B, trace grading, latency tuning | [references/pack/shared/evals-and-latency.md](references/pack/shared/evals-and-latency.md) |
 
 ## Workflow Summary
 
@@ -63,6 +63,6 @@ Load only the resources needed for the active task so startup and runtime contex
 
 When asked to audit or review existing skills, report before editing so the user stays in control of changes:
 
-1. Grade every gate in [references/checklist.md](references/checklist.md) per skill as **PASS**, **FAIL**, or **N/A**, citing `path:line` for each failure.
+1. Grade every gate in [references/checklist.md](references/checklist.md) per skill using the exact literal labels `PASS`, `FAIL`, or `N/A` (e.g., `- **FAIL** (\`path:line\`) — ...`, `- **PASS** — ...`, `- **N/A** — ...`) rather than paraphrasing them into prose headings.
 2. Propose prioritized fixes grouped by file, noting any required version bump.
 3. Apply fixes only after the user approves them, then re-run the validators.

@@ -9,9 +9,9 @@ covers: Meta Llama 3.3 70B Instruct, Llama 4 Scout, Llama 4 Maverick, special to
 
 | Model | Modalities & Languages | Native Context | Sampling & Max Output | Thinking Control |
 | :--- | :--- | :--- | :--- | :--- |
-| **Llama 3.3** (`70B-Instruct`) | Text-only; cutoff Dec 2023; 8 languages (`en`, `de`, `fr`, `it`, `pt`, `hi`, `es`, `th`) | `128K` | `unverified` | None (`unverified`) |
-| **Llama 4 Scout** | Text + up to `5` tested input images; cutoff Aug 2024; 12 supported languages (adds `ar`, `id`, `tl`, `vi`) | `10M` | `unverified` | None (`unverified`) |
-| **Llama 4 Maverick** | Text + up to `5` tested input images; cutoff Aug 2024; 12 supported languages (adds `ar`, `id`, `tl`, `vi`) | `1M` | `unverified` | None (`unverified`) |
+| **Llama 3.3** (`meta-llama/Llama-3.3-70B-Instruct`) | Text-only; cutoff Dec 2023; 8 languages (`en`, `de`, `fr`, `it`, `pt`, `hi`, `es`, `th`) | `128K` | `do_sample: true`, `temp: 0.6`, `top_p: 0.9` (max out `unverified`) | None (`unverified`) |
+| **Llama 4 Scout** (`meta-llama/Llama-4-Scout-17B-16E-Instruct`, `17B` active / ~`109B` total) | Text + up to `5` tested input images; cutoff Aug 2024; 12 supported languages (adds `ar`, `id`, `tl`, `vi`) | `10M` | `do_sample: true`, `temp: 0.6`, `top_p: 0.9` (max out `unverified`) | None (`unverified`) |
+| **Llama 4 Maverick** (`meta-llama/Llama-4-Maverick-17B-128E-Instruct`, `17B` active / ~`400B` total) | Text + up to `5` tested input images; cutoff Aug 2024; 12 supported languages (adds `ar`, `id`, `tl`, `vi`) | `1M` | `unverified` | None (`unverified`) |
 
 ## 2. Special Tokens & Template Differences (Llama 3.3 vs. Llama 4) `[Vendor]`
 
@@ -21,8 +21,8 @@ covers: Meta Llama 3.3 70B Instruct, Llama 4 Scout, Llama 4 Maverick, special to
 | Header wrapper | `<\|start_header_id\|>{role}<\|end_header_id\|>\n\n` | `<\|header_start\|>{role}<\|header_end\|>\n\n` |
 | Turn / tool stop | `<\|eot_id\|>` (turn end), `<\|eom_id\|>` (built-in/JSON continuation) | `<\|eot\|>` (turn end; `<\|eom\|>` in multi-image example) |
 | Roles | `system`, `user`, `assistant`, `tool` (`ipython` for built-in output) | `system`, `user`, `assistant` |
-| Built-in tool tag | `<\|python_tag\|>` (`Environment: ipython`, `brave_search`, `wolfram_alpha`) | `unverified` |
-| Multimodal tokens | None (text-only) | `<\|image_start\|>...<\|image_end\|>` (wrap each image; max `5` images) |
+| Built-in tool tag | `<\|python_tag\|>` (`Environment: ipython`, `brave_search`, `wolfram_alpha`) | Dropped (`<\|python_tag\|>` / `<\|eom_id\|>` / `tool` / `ipython` removed; use external Pythonic parser) |
+| Multimodal tokens | None (text-only) | `<\|image_start\|><\|image\|><\|patch\|>...<\|image_end\|>` with `<\|tile_x_separator\|>` / `<\|tile_y_separator\|>` (`<\|image\|>` separates full-res tiles from overview; max `5` images) |
 
 *(Keep Llama 3.3 and Llama 4 header/stop tokens strictly separate—Llama 4's upstream doc contains a stray `<|eot_id|>` typo in one custom-tool example before `<|eot|>`.)* `[Vendor]`
 

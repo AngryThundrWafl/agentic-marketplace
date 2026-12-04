@@ -8,7 +8,7 @@ covers: Claude Opus 5.5 (effort, thinking always on, unattended runs, progress u
 ## 1. Calibrate Effort & `thinking: disabled` Migration `[Claude docs]`
 
 - Thinking is **always on** (`thinking: {"type": "disabled"}` returns **400**). Default effort is **`medium`** (matches/beats Opus 5 `high`); set `effort` explicitly and re-sweep.
-- `low` comes close on several coding evals at lower cost; reserve `xhigh`/`max` for measured gains. To reduce thinking, lower `effort` first.
+- `low` comes close on several coding evals at lower cost; reserve `xhigh`/`max` for measured gains. To reduce thinking, lower `effort` first. When `high`/`xhigh` reasoning is still required on latency-sensitive turns, pass `"speed": "fast"` (native on Opus 5.5; legacy preview used beta `fast-mode-2026-02-01`) for up to `2.5×` output tokens/sec at premium pricing instead of sacrificing quality by lowering `effort`.
 - Set `max_tokens` high enough for thinking + reply (`128000` model max for long agentic coding). Use per-message effort (beta) to vary effort mid-session without breaking cache.
 - **Migrating from `disabled`:** Start at `low` effort (optionally add `"Answer directly without deliberating."`), remove `"do not think"` and visible-reasoning instructions, and read responses by `block.type` (index `0` may be empty `thinking` under `display: "omitted"`).
 

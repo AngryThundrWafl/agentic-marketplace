@@ -17,7 +17,7 @@ Default is **`high`** (re-run the effort sweep; do not carry over Fable 5.1 or O
 | `medium` | Interactive coding, chat, everyday knowledge work | Add `"Finishing work"` (§2) |
 | `high` *(default)* | Hard coding, research, agentic work, long unattended runs | Most capability gain lands here |
 | `xhigh` / `max` | Hardest long-running or open-ended problems | Use only where evals measure a gain (slow, token-heavy) |
-- `"Answer directly without deliberating"` does **not** stop thinking at `medium`+ — lower `effort` instead. Effort barely changes reply length; use prompting for length/tone.
+- `"Answer directly without deliberating"` does **not** stop thinking at `medium`+ — lower `effort` instead. Effort barely changes reply length; use prompting for length/tone. For lower latency while keeping `high`/`xhigh` accuracy, pass `"speed": "fast"` (native on Fable 5.2 / Mythos 5.2; legacy preview used beta `fast-mode-2026-02-01`) for up to `2.5×` output tokens/sec at premium pricing.
 - Mid-conversation effort changes without breaking cache: per-message effort (beta `mid-conversation-output-config-2026-07-01`).
 
 ## 2. Finish the Whole Task & Approvals `[Claude docs]`

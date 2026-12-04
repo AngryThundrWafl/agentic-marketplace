@@ -9,8 +9,8 @@ covers: OpenAI gpt-oss-120b, gpt-oss-20b, mandatory o200k_harmony format, role h
 
 | Model | Active / Total Params | Sampling (`Temp`, `TopP`, `TopK`, `MinP`, `Presence Penalty`) | Max Context / Output | Reasoning Control |
 | :--- | :--- | :--- | :--- | :--- |
-| **`gpt-oss-120b`** | 117B total / 5.1B active MoE (MXFP4) | `unverified` | `unverified` | `Reasoning: low \| medium \| high` in `system` (default `medium`) |
-| **`gpt-oss-20b`** | 21B total / 3.6B active MoE (MXFP4) | `unverified` | `unverified` | `Reasoning: low \| medium \| high` in `system` (default `medium`) |
+| **`gpt-oss-120b`** | 117B total / 5.1B active MoE (MXFP4) | `Temp=1.0`, `TopP=1.0` (`TopK`/`MinP`/`Presence Penalty`: `unverified`) | `131,072` (`128K` via YaRN; raise local runner defaults explicitly) | `Reasoning: low \| medium \| high` in `system` (default `medium`) |
+| **`gpt-oss-20b`** | 21B total / 3.6B active MoE (MXFP4) | `Temp=1.0`, `TopP=1.0` (`TopK`/`MinP`/`Presence Penalty`: `unverified`) | `131,072` (`128K` via YaRN; raise local runner defaults explicitly) | `Reasoning: low \| medium \| high` in `system` (default `medium`) |
 
 ## 2. Mandatory Harmony Format (`o200k_harmony`) `[Vendor]`
 
@@ -28,7 +28,7 @@ covers: OpenAI gpt-oss-120b, gpt-oss-20b, mandatory o200k_harmony format, role h
   - Declares custom functions (`# Tools` → `## functions` → TypeScript `namespace functions { type fn = (_: { ... }) => any; }`).
   - `# Response Formats` (`## {format_name}` + JSON Schema) is **advisory only**—pair with grammar-constrained sampling for strict JSON.
 - **Three channels:**
-  - `analysis`: CoT plus built-in `browser` (`【{cursor}†L{line_start}(-L{line_end})?】` with `<=10` quoted words) and `python` (`/mnt/data`, internal reasoning only). **Never expose `analysis` to end users** (lacks `final`-channel safety standards).
+  - `analysis`: CoT plus built-in `browser` (`browser.search`, `browser.open`, `browser.find`; citations `【{cursor}†L{line_start}(-L{line_end})?】` with `<=10` quoted words) and `python` (`/mnt/data`, internal reasoning only). **Never expose `analysis` to end users** (lacks `final`-channel safety standards).
   - `commentary`: Custom function calls (`<|channel|>commentary to=functions.<name> <|constrain|>json<|message|>{...}<|call|>`) and optional action-plan preambles; tool outputs return as `<|start|>functions.<name> to=assistant<|channel|>commentary<|message|>{output}<|end|>`.
   - `final`: End-user response terminated at decode time by `<|return|>`.
 

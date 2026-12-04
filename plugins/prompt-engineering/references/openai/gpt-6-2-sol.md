@@ -22,5 +22,6 @@ Load alongside `openai/core.md` (from `SKILL.md`) for shared GPT-6 context limit
 ## 2. Sol-Specific Behavior & Anti-Patterns `[Vendor]` `[General]`
 
 - **Literal execution & assumption-making:** `gpt-6.2-sol` keeps execution moving with reasonable assumptions—prune redundant legacy `"be concise"` rules, and instruct explicitly to ask clarifying questions when ambiguity should pause tool execution.
-- **Avoid phased-out effort levels:** `none` and `minimal` are phased out; use `reasoning.effort: "low"` for fast tool loops and `"medium"` for everyday coding/reviews.
+- **Avoid phased-out effort levels (`400`):** `reasoning.effort: "none"` or `"minimal"` returns **HTTP 400** on `gpt-6.2-sol` and `gpt-6.1-sol`; migrate to `"low"` for fast tool loops and `"medium"` for everyday coding/reviews.
 - **Decouple verbosity in agent loops:** Pair `reasoning.effort: "medium"` or `"high"` with `text.verbosity: "low"` when concise tool summaries are preferred.
+- **Agentic coding (`apply_patch`, `shell`, `mcp`):** Grant explicit autonomy for non-destructive reversible edits, define observable `"Done when"` verification calibrated to patch risk, and declare precedence when `AGENTS.md`/skills coexist with user prompts.
