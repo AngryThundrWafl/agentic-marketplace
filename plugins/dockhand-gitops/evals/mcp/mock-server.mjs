@@ -61,12 +61,59 @@ function waitWithSignal(delayMs, signal) {
   });
 }
 
+function isProcessGroupAlive(pid) {
+  if (typeof pid !== "number" || pid <= 0 || process.platform === "win32") {
+    return false;
+  }
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (err) {
+    return Boolean(err && typeof err === "object" && err.code === "EPERM");
+  }
+}
+
+async function waitForTermination(child, waitForGroup, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const childAlive = () => child.exitCode === null && child.signalCode === null;
+
+  if (childAlive()) {
+    const exitPromise = new Promise((resolve) => {
+      child.once("exit", resolve);
+      child.once("close", resolve);
+    });
+    let timer;
+    await Promise.race([
+      exitPromise,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+        timer.unref?.();
+      }),
+    ]);
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+
+  while (waitForGroup && isProcessGroupAlive(child.pid) && Date.now() < deadline) {
+    const remaining = Math.max(1, Math.min(20, deadline - Date.now()));
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, remaining);
+      timer.unref?.();
+    });
+  }
+}
+
 /**
  * Terminate a spawned child process (and its process group when detached),
  * escalating from SIGTERM to SIGKILL after `gracefulTimeoutMs`.
  */
 export async function terminateChildProcess(child, gracefulTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) {
+  if (!child) {
+    return;
+  }
+  const childAlive = () => child.exitCode === null && child.signalCode === null;
+  if (!childAlive() && !isProcessGroupAlive(child.pid)) {
     return;
   }
 
@@ -74,11 +121,12 @@ export async function terminateChildProcess(child, gracefulTimeoutMs = DEFAULT_S
     if (typeof child.pid === "number" && child.pid > 0 && process.platform !== "win32") {
       try {
         process.kill(-child.pid, sig);
-        return;
+        return true;
       } catch (err) {
-        if (err && typeof err === "object" && err.code === "ESRCH") {
-          return;
+        if (!err || typeof err !== "object" || err.code !== "ESRCH") {
+          throw err;
         }
+        // Not a process group leader (e.g., non-detached child); fall back to signaling the child directly.
       }
     }
     try {
@@ -88,40 +136,15 @@ export async function terminateChildProcess(child, gracefulTimeoutMs = DEFAULT_S
         throw err;
       }
     }
+    return false;
   };
 
-  const exitPromise = new Promise((resolve) => {
-    child.once("exit", resolve);
-    child.once("close", resolve);
-  });
+  const signaledGroup = sendSignal("SIGTERM");
+  await waitForTermination(child, signaledGroup, gracefulTimeoutMs);
 
-  sendSignal("SIGTERM");
-
-  let timer;
-  const timedOut = await Promise.race([
-    exitPromise.then(() => false),
-    new Promise((resolve) => {
-      timer = setTimeout(() => resolve(true), gracefulTimeoutMs);
-      timer.unref?.();
-    }),
-  ]);
-  if (timer) {
-    clearTimeout(timer);
-  }
-
-  if (timedOut && child.exitCode === null && child.signalCode === null) {
-    sendSignal("SIGKILL");
-    let killTimer;
-    await Promise.race([
-      exitPromise,
-      new Promise((resolve) => {
-        killTimer = setTimeout(resolve, gracefulTimeoutMs);
-        killTimer.unref?.();
-      }),
-    ]);
-    if (killTimer) {
-      clearTimeout(killTimer);
-    }
+  if (childAlive() || (signaledGroup && isProcessGroupAlive(child.pid))) {
+    const killedGroup = sendSignal("SIGKILL");
+    await waitForTermination(child, signaledGroup || killedGroup, gracefulTimeoutMs);
   }
 }
 

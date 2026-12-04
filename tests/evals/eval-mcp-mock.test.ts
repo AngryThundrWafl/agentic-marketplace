@@ -362,6 +362,82 @@ describe("dockhand-gitops MCP mock server", () => {
     expect(child.signalCode).toBe("SIGKILL");
   });
 
+  it("falls back to direct child signaling when non-detached child has no process group", async () => {
+    const child = spawn(
+      process.execPath,
+      [
+        "-e",
+        'process.on("SIGTERM", () => {}); process.stdout.write("ready\\n"); setInterval(() => {}, 1000);',
+      ],
+      { detached: false, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    cleanups.push(() => terminateChildProcess(child, 50));
+
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Timed out waiting for child ready")), 5000);
+      let out = "";
+      child.stdout?.on("data", (chunk) => {
+        out += chunk.toString("utf8");
+        if (out.includes("ready")) {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+      child.once("error", (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    await terminateChildProcess(child, 80);
+    expect(child.signalCode).toBe("SIGKILL");
+  });
+
+  it("escalates to SIGKILL when detached group leader exits on SIGTERM but descendant ignores it", async () => {
+    const leaderScript = [
+      'const { spawn } = require("node:child_process");',
+      'const desc = spawn(process.execPath, ["-e", "process.on(\\"SIGTERM\\", () => {}); process.stdout.write(\\"desc-ready\\\\n\\"); setInterval(() => {}, 1000);"], { stdio: ["ignore", "pipe", "ignore"] });',
+      'desc.stdout.once("data", () => process.stdout.write(JSON.stringify({ descPid: desc.pid }) + "\\n"));',
+      'process.on("SIGTERM", () => process.exit(0));',
+      "setInterval(() => {}, 1000);",
+    ].join(" ");
+
+    const leader = spawn(process.execPath, ["-e", leaderScript], {
+      detached: true,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+
+    const descPid = await new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Timed out waiting for descendant pid")), 5000);
+      let out = "";
+      leader.stdout?.on("data", (chunk) => {
+        out += chunk.toString("utf8");
+        const line = out.trim().split("\n").pop();
+        if (line?.startsWith("{")) {
+          clearTimeout(timer);
+          resolve(JSON.parse(line).descPid);
+        }
+      });
+      leader.once("error", (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    cleanups.push(async () => {
+      await terminateChildProcess(leader, 50);
+      try {
+        process.kill(descPid, "SIGKILL");
+      } catch {
+        // already dead
+      }
+    });
+
+    await terminateChildProcess(leader, 80);
+    expect(leader.exitCode).toBe(0);
+    expect(() => process.kill(descPid, 0)).toThrow();
+  });
+
   it("aborts in-flight delayed tool calls on close and enforces idempotent close", async () => {
     const base = loadFixture("baseline");
     const delayedFixture = {
