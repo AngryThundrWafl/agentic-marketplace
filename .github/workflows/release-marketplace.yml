@@ -1,0 +1,114 @@
+name: Release Marketplace
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Marketplace release tag (v<semver>)"
+        required: true
+        type: string
+      dry_run:
+        description: "Run without publishing to npm or creating GitHub Release"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-marketplace-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: sigstore/cosign-installer@c56c2d3e59e4281cc41dea2217323ba5694b171e # v3.8.0
+      - uses: ./.github/actions/setup-repo
+        with:
+          install-harness-clis: "true"
+
+      - name: Parse marketplace release tag metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          export TAG="${INPUT_TAG:-$REF_NAME}"
+          node -e '
+            const fs = require("node:fs");
+            const tag = process.env.TAG;
+            const m = /^v(\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)$/.exec(tag);
+            if (!m) throw new Error(`Invalid marketplace tag: ${tag}. Expected "v<semver>".`);
+            const [, version] = m;
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            if (pkg.version !== version) {
+              throw new Error(`package.json version "${pkg.version}" !== tag version "${version}"`);
+            }
+            const isPre = version.includes("-");
+            const npmTag = isPre ? "next" : "latest";
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `tag=${tag}\nversion=${version}\nis_prerelease=${isPre}\nnpm_tag=${npmTag}\n`);
+          '
+
+      - name: Run release gate
+        run: pnpm release-gate
+
+      - name: Verify synchronized versions for all plugins
+        run: node --experimental-strip-types build/release/verify-version-sync.ts --all
+
+      - name: Package release archives & verify SBOM/checksums
+        run: |
+          mkdir -p release-assets
+          for plugin_dir in dist/*; do
+            [ -d "$plugin_dir" ] || continue
+            plugin="$(basename "$plugin_dir")"
+            for target_dir in "${plugin_dir}"/*; do
+              [ -d "$target_dir" ] || continue
+              target="$(basename "$target_dir")"
+              for req in manifest.json compatibility.json COMPATIBILITY.md bom.cdx.json SHA256SUMS provenance.json; do
+                test -f "${target_dir}/${req}"
+              done
+              archive="release-assets/${plugin}-${target}-v${{ steps.meta.outputs.version }}.tar.gz"
+              tar -czf "$archive" -C "$target_dir" .
+              cp "${target_dir}/bom.cdx.json" "release-assets/${plugin}-${target}-v${{ steps.meta.outputs.version }}.bom.cdx.json"
+              cp "${target_dir}/SHA256SUMS" "release-assets/${plugin}-${target}-v${{ steps.meta.outputs.version }}.SHA256SUMS"
+              cp "${target_dir}/provenance.json" "release-assets/${plugin}-${target}-v${{ steps.meta.outputs.version }}.provenance.json"
+            done
+          done
+
+      - name: Sign release assets with Sigstore Cosign (keyless OIDC)
+        run: |
+          for file in release-assets/*.tar.gz release-assets/*.SHA256SUMS; do
+            cosign sign-blob --yes --bundle "${file}.bundle" "$file"
+            cosign verify-blob "$file" \
+              --bundle "${file}.bundle" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              --certificate-identity-regexp "^https://github\\.com/${{ github.repository }}/\\.github/workflows/release-marketplace\\.yml@"
+          done
+
+      - name: Publish npm packages via OIDC Trusted Publishing
+        run: |
+          ARGS=(--tag "${{ steps.meta.outputs.npm_tag }}" --skip-published)
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          pnpm publish:npm -- "${ARGS[@]}"
+
+      - name: Create GitHub Release
+        if: inputs.dry_run != true
+        uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: agentic-marketplace ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease }}
+          generate_release_notes: true
+          files: release-assets/*

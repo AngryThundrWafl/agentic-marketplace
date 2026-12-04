@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePluginTag, verifyPluginVersionSync } from "./verify-version-sync.ts";
+import { parsePluginTag, verifyAllPluginsVersionSync, verifyPluginVersionSync } from "./verify-version-sync.ts";
 import { readPluginVersion, REPO_ROOT } from "../../tests/helpers/test-utils.ts";
 
 describe("verify-version-sync", () => {
@@ -21,6 +21,7 @@ describe("verify-version-sync", () => {
 
     expect(verifyPluginVersionSync("dockhand-gitops", dockhandVersion, REPO_ROOT)).toEqual({ ok: true, errors: [] });
     expect(verifyPluginVersionSync("prompt-engineering", promptVersion, REPO_ROOT)).toEqual({ ok: true, errors: [] });
+    expect(verifyAllPluginsVersionSync(REPO_ROOT)).toEqual({ ok: true, errors: [] });
 
     const mismatch = verifyPluginVersionSync("dockhand-gitops", "9.9.9", REPO_ROOT);
     expect(mismatch.ok).toBe(false);

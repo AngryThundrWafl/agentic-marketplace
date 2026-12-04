@@ -91,6 +91,40 @@ export function verifyPluginVersionSync(
   return { ok: errors.length === 0, errors };
 }
 
+export function verifyAllPluginsVersionSync(repoRoot = REPO_ROOT): VersionSyncResult {
+  const pluginsDir = path.join(repoRoot, "plugins");
+  if (!fs.existsSync(pluginsDir)) {
+    return { ok: false, errors: [`Plugins directory not found: ${pluginsDir}`] };
+  }
+
+  const errors: string[] = [];
+  const entries = fs
+    .readdirSync(pluginsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const entry of entries) {
+    const pluginJsonPath = path.join(pluginsDir, entry.name, "agent-plugin/plugin.json");
+    if (!fs.existsSync(pluginJsonPath)) {
+      errors.push(`${entry.name}: missing agent-plugin/plugin.json`);
+      continue;
+    }
+    const pkg = JSON.parse(fs.readFileSync(pluginJsonPath, "utf8")) as { version?: string };
+    if (typeof pkg.version !== "string" || pkg.version.length === 0) {
+      errors.push(`${entry.name}: missing version in agent-plugin/plugin.json`);
+      continue;
+    }
+    const res = verifyPluginVersionSync(entry.name, pkg.version, repoRoot);
+    if (!res.ok) {
+      for (const err of res.errors) {
+        errors.push(`${entry.name}@${pkg.version}: ${err}`);
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
 function main(): void {
   const rawArgs = process.argv.slice(2);
   const { values } = parseArgs({
@@ -99,9 +133,23 @@ function main(): void {
       tag: { type: "string" },
       plugin: { type: "string" },
       version: { type: "string" },
+      all: { type: "boolean" },
     },
     strict: true,
   });
+
+  if (values.all) {
+    const res = verifyAllPluginsVersionSync();
+    if (!res.ok) {
+      console.error("Version sync check FAILED across plugins:");
+      for (const err of res.errors) {
+        console.error(`  - ${err}`);
+      }
+      process.exit(1);
+    }
+    console.log("Version sync check PASSED for all plugins.");
+    return;
+  }
 
   let plugin = values.plugin;
   let version = values.version;
@@ -113,7 +161,9 @@ function main(): void {
   }
 
   if (!plugin || !version) {
-    throw new Error("Usage: verify-version-sync.ts --tag <plugin>@v<semver> | --plugin <name> --version <semver>");
+    throw new Error(
+      "Usage: verify-version-sync.ts --all | --tag <plugin>@v<semver> | --plugin <name> --version <semver>",
+    );
   }
 
   const res = verifyPluginVersionSync(plugin, version);
