@@ -7,7 +7,7 @@
   "documentationUrl": "https://opencode.ai/docs/skills",
   "lastVerifiedDate": "2026-11-26",
   "testedRuntimeVersion": "2.4.2",
-  "testReference": "tests/opencode-and-pi-adapters.test.ts",
+  "testReference": "tests/integration/cli-behavioral.test.ts",
   "knownLimitations": [
     "Not an Agent Plugins 1.0 package client; uses .opencode/skills/ and opencode.json.",
     "Unknown top-level keys in opencode.json are rejected with ConfigInvalidError."

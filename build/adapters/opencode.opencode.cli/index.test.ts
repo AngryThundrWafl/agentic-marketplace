@@ -75,10 +75,8 @@ describe("opencode.opencode.cli adapter", () => {
     expect(promptConfig.skills).toEqual(["./.opencode/skills"]);
     expect(fs.existsSync(path.join(promptDist, ".opencode/skills/prompt-creator/SKILL.md"))).toBe(true);
     expect(fs.existsSync(path.join(promptDist, ".opencode/skills/skill-creator/SKILL.md"))).toBe(true);
-    expect(fs.existsSync(path.join(promptDist, ".opencode/references/pack/gemini/core.md"))).toBe(true);
-    const promptPkg = JSON.parse(fs.readFileSync(path.join(promptDist, "package.json"), "utf8")) as {
-      files: string[];
-    };
-    expect(promptPkg.files).toContain(".opencode/references");
+    expect(
+      fs.existsSync(path.join(promptDist, ".opencode/skills/prompt-creator/references/pack/gemini/core.md")),
+    ).toBe(true);
   });
 });

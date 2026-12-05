@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schemas/internal/capability.schema.json",
+  "targetId": "anysphere.cursor.ide",
+  "featureId": "cursor-native-and-agent-plugins-1.0",
+  "status": "unknown",
+  "mechanism": ".cursor-plugin/marketplace.json (in-repo relative paths) + .cursor-plugin/plugin.json or agent-plugins-1.0 plugin.json, mcp.json (${env:VAR}, ${CURSOR_PLUGIN_ROOT})",
+  "documentationUrl": "https://cursor.com/docs/reference/plugins",
+  "lastVerifiedDate": "2026-12-05",
+  "testedRuntimeVersion": "0.0.0-unverified",
+  "knownLimitations": [
+    "Cursor IDE not installed in CI verification environment; runtime behavior unverified.",
+    "Cursor .cursor-plugin/marketplace.json requires in-repo relative source paths and does not resolve external GitHub URLs or submodules.",
+    "Cursor does not expand ${PLUGIN_ROOT}/${PLUGIN_DATA} in portable mcp.json; cursor-native rewrites ${PLUGIN_ROOT} to ${CURSOR_PLUGIN_ROOT} and ${VAR} to ${env:VAR}."
+  ]
+}

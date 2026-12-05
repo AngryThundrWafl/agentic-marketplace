@@ -41,8 +41,21 @@ describe("google.antigravity.app adapter", () => {
     }
 
     expect(fs.existsSync(path.join(outRoot, "dockhand-gitops/google.antigravity.app/mcp_config.json"))).toBe(true);
+    const agyMcp = JSON.parse(
+      fs.readFileSync(path.join(outRoot, "dockhand-gitops/google.antigravity.app/mcp_config.json"), "utf8"),
+    ) as {
+      mcpServers: { dockhand: { serverUrl: string; enabledTools: string[]; timeoutSeconds: number } };
+    };
+    expect(agyMcp.mcpServers.dockhand.serverUrl).toBe("${DOCKHAND_MCP_URL}");
+    expect(agyMcp.mcpServers.dockhand.enabledTools).toHaveLength(38);
+    expect(agyMcp.mcpServers.dockhand.timeoutSeconds).toBe(60);
     expect(
-      fs.existsSync(path.join(outRoot, "prompt-engineering/google.antigravity.app/references/pack/gemini/core.md")),
+      fs.existsSync(
+        path.join(
+          outRoot,
+          "prompt-engineering/google.antigravity.app/skills/prompt-creator/references/pack/gemini/core.md",
+        ),
+      ),
     ).toBe(true);
   });
 });

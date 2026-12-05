@@ -147,4 +147,29 @@ describe("MCP validation", () => {
     expect(cwdServer?.ok).toBe(false);
     expect(cwdServer?.issues.some((i) => i.code === "MCP_PATH_ESCAPE")).toBe(true);
   });
+
+  it("allows whole-URL placeholders in mcp.spec.json while rejecting partial insecure HTTP URLs", () => {
+    const dir = temp.makeTempDir("mcp-spec-url-");
+    const specPath = path.join(dir, "mcp.spec.json");
+    fs.writeFileSync(
+      specPath,
+      JSON.stringify({
+        mcpServers: {
+          "whole-var": { type: "streamable-http", url: "${DOCKHAND_MCP_URL}" },
+          "https-partial": { type: "streamable-http", url: "https://example.com/${MCP_PATH}" },
+          "insecure-partial": { type: "streamable-http", url: "http://remote.example.com/${MCP_PATH}" },
+        },
+      }),
+    );
+
+    const res = validateMcpFile("spec-demo", specPath, dir, validators.mcpSpec, {
+      allowEnvUrlPlaceholders: true,
+    });
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults.find((s) => s.componentId === "spec-demo:mcp-server:whole-var")?.ok).toBe(true);
+    expect(res.serverResults.find((s) => s.componentId === "spec-demo:mcp-server:https-partial")?.ok).toBe(true);
+    const insecure = res.serverResults.find((s) => s.componentId === "spec-demo:mcp-server:insecure-partial");
+    expect(insecure?.ok).toBe(false);
+    expect(insecure?.issues.some((i) => i.code === "MCP_INSECURE_HTTP")).toBe(true);
+  });
 });

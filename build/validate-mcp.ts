@@ -24,6 +24,7 @@ export function validateMcpFile(
   mcpJsonPath: string,
   portableRoot: string,
   mcpValidator: ValidateFunction,
+  options?: { allowEnvUrlPlaceholders?: boolean },
 ): { fileIssues: ValidationIssue[]; serverResults: ComponentValidationResult[] } {
   const fileIssues: ValidationIssue[] = [];
   const serverResults: ComponentValidationResult[] = [];
@@ -122,13 +123,19 @@ export function validateMcpFile(
       }
     } else if (server.type === "streamable-http" || server.type === "sse") {
       if (typeof server.url === "string") {
-        const urlCheck = validateMcpEndpointUrl(server.url, serverName);
-        if (!urlCheck.ok) {
-          issues.push({
-            code: urlCheck.code,
-            message: urlCheck.message,
-            file: mcpJsonPath,
-          });
+        const isWholeUrlPlaceholder = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(server.url.trim());
+        if (!(options?.allowEnvUrlPlaceholders && isWholeUrlPlaceholder)) {
+          const urlToCheck = options?.allowEnvUrlPlaceholders
+            ? server.url.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/g, "placeholder")
+            : server.url;
+          const urlCheck = validateMcpEndpointUrl(urlToCheck, serverName);
+          if (!urlCheck.ok) {
+            issues.push({
+              code: urlCheck.code,
+              message: urlCheck.message,
+              file: mcpJsonPath,
+            });
+          }
         }
       }
 

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dockhand": {
+      "type": "streamable-http",
+      "url": "${env:DOCKHAND_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${env:DOCKHAND_MCP_AUTH_TOKEN}"
+      }
+    }
+  }
+}

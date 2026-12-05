@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildNpmPackageJson, resolveNpmScope } from "../../emit/npm-package.ts";
-import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
 import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { isInsideRoot } from "../../validation/common.ts";
@@ -58,7 +58,7 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
     }
     fs.writeFileSync(openCodeConfigPath, `${JSON.stringify(openCodeConfig, null, 2)}\n`);
 
-    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    const mcpConfig = loadEffectiveMcpConfig(pluginDir);
     if (mcpConfig) {
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }

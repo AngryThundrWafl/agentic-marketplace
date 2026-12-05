@@ -7,8 +7,16 @@
       "packageFormat": "agent-plugins-1.0"
     },
     {
+      "id": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
       "id": "anthropic.claude-code.cli",
       "packageFormat": "claude-native"
+    },
+    {
+      "id": "anysphere.cursor.ide",
+      "packageFormat": "cursor-native"
     },
     {
       "id": "google.antigravity.app",
@@ -30,81 +38,39 @@
       "optional": false,
       "translations": {
         "github.copilot.cli": "exact",
+        "openai.codex.cli": "exact",
         "anthropic.claude-code.cli": "exact",
+        "anysphere.cursor.ide": "exact",
         "google.antigravity.app": "exact",
         "opencode.opencode.cli": "exact",
         "earendil.pi.package": "exact"
       }
     },
     {
-      "id": "dockhand-gitops:native-override:antigravity-plugin",
-      "source": "overrides/google.antigravity.app/.antigravity-plugin/plugin.json",
+      "id": "dockhand-gitops:mcp-server:dockhand",
+      "source": "mcp.spec.json",
       "optional": true,
+      "omittedFeatures": {
+        "anthropic.claude-code.cli": [
+          "enabledTools (enforce server-side via MCP_TOOLS_ALLOW)",
+          "timeoutSeconds"
+        ],
+        "anysphere.cursor.ide": [
+          "enabledTools (enforce server-side via MCP_TOOLS_ALLOW)",
+          "timeoutSeconds"
+        ],
+        "opencode.opencode.cli": [
+          "enabledTools (enforce server-side via MCP_TOOLS_ALLOW)",
+          "timeoutSeconds"
+        ]
+      },
       "translations": {
         "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
+        "openai.codex.cli": "unsupported",
+        "anthropic.claude-code.cli": "partial",
+        "anysphere.cursor.ide": "partial",
         "google.antigravity.app": "exact",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "dockhand-gitops:native-override:antigravity-logo",
-      "source": "overrides/google.antigravity.app/assets/logo.svg",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "exact",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "dockhand-gitops:native-override:antigravity-mcp",
-      "source": "overrides/google.antigravity.app/mcp_config.json",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "exact",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "dockhand-gitops:native-override:claude-mcp",
-      "source": "overrides/anthropic.claude-code.cli/.mcp.json",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "exact",
-        "google.antigravity.app": "unsupported",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "dockhand-gitops:native-override:opencode-mcp",
-      "source": "overrides/opencode.opencode.cli/opencode.json",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "unsupported",
-        "opencode.opencode.cli": "exact",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "dockhand-gitops:native-override:pi-mcp",
-      "source": "overrides/earendil.pi.package/extensions/index.js",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "unsupported",
-        "opencode.opencode.cli": "unsupported",
+        "opencode.opencode.cli": "partial",
         "earendil.pi.package": "exact"
       }
     }
@@ -123,5 +89,14 @@
       "server": "dockhand"
     }
   ],
+  "antigravity": {
+    "displayName": "Dockhand GitOps",
+    "logo": "assets/logo.svg",
+    "suggestedPrompts": [
+      "Validate the entire GitOps stack across all Dockhand environments and report any drift or unhealthy containers",
+      "Check container health, resource stats, and recent error logs across all Dockhand environments",
+      "Inspect an unhealthy container's logs and propose a safe restart if needed"
+    ]
+  },
   "reviewedAlternatives": []
 }

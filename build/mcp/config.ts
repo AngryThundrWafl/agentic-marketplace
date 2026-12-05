@@ -6,12 +6,19 @@ export const RESERVED_MCP_ENV_KEYS = new Set(["PLUGIN_ROOT", "PLUGIN_DATA"]);
 
 export type McpTransport = "stdio" | "streamable-http" | "sse";
 
+export interface McpVariableSpec {
+  name: string;
+  title?: string;
+  description?: string;
+}
+
 export interface McpServerBaseSpec {
   description?: string;
   timeoutSeconds?: number;
   enabledTools?: string[];
   disabledTools?: string[];
   exposure?: "direct" | "lazy";
+  variables?: McpVariableSpec[];
 }
 
 export interface StdioMcpServerSpec extends McpServerBaseSpec {
@@ -116,6 +123,21 @@ export function loadPortableMcpConfig(pluginDir: string): McpConfigDocument | nu
   };
 }
 
+/**
+ * Loads `mcp.spec.json` (single-source MCP spec) or falls back to `agent-plugin/mcp.json`.
+ */
+export function loadEffectiveMcpConfig(pluginDir: string): McpConfigDocument | null {
+  const specPath = path.join(pluginDir, "mcp.spec.json");
+  if (fs.existsSync(specPath)) {
+    const parsed = JSON.parse(fs.readFileSync(specPath, "utf8")) as McpConfigDocument;
+    return {
+      ...(parsed.$schema ? { $schema: parsed.$schema } : {}),
+      mcpServers: parsed.mcpServers ?? {},
+    };
+  }
+  return loadPortableMcpConfig(pluginDir);
+}
+
 const ENV_PLACEHOLDER_RE = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
 /**
@@ -150,14 +172,19 @@ export function extractEnvPlaceholders(value: unknown): string[] {
  */
 export function translateEnvPlaceholders<T>(
   value: T,
-  style: "dollar-braces" | "opencode-env",
+  style: "dollar-braces" | "opencode-env" | "cursor-env",
 ): T {
   if (style === "dollar-braces") return value;
 
   if (typeof value === "string") {
-    return value.replace(ENV_PLACEHOLDER_RE, (full, name: string) =>
-      RESERVED_MCP_ENV_KEYS.has(name) ? full : `{env:${name}}`,
-    ) as unknown as T;
+    return value.replace(ENV_PLACEHOLDER_RE, (full, name: string) => {
+      if (style === "cursor-env") {
+        if (name === "PLUGIN_ROOT") return "${CURSOR_PLUGIN_ROOT}";
+        if (name === "PLUGIN_DATA") return full;
+        return `\${env:${name}}`;
+      }
+      return RESERVED_MCP_ENV_KEYS.has(name) ? full : `{env:${name}}`;
+    }) as unknown as T;
   }
   if (Array.isArray(value)) {
     return value.map((item) => translateEnvPlaceholders(item, style)) as unknown as T;

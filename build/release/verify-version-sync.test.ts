@@ -25,6 +25,6 @@ describe("verify-version-sync", () => {
 
     const mismatch = verifyPluginVersionSync("dockhand-gitops", "9.9.9", REPO_ROOT);
     expect(mismatch.ok).toBe(false);
-    expect(mismatch.errors.length).toBeGreaterThanOrEqual(4);
+    expect(mismatch.errors.length).toBeGreaterThanOrEqual(3);
   });
 });

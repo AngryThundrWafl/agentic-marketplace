@@ -81,12 +81,22 @@ function readContainedFile(rootDir, relPath) {
   return null;
 }
 
-function readContainedSkillFile(skillDir, relPath) {
+export function readContainedSkillFile(skillDir, relPath) {
   if (typeof relPath !== "string" || relPath.length === 0 || path.isAbsolute(relPath)) {
     return { error: `Invalid relative path: ${String(relPath)}` };
   }
   const direct = readContainedFile(skillDir, relPath);
-  if (direct) return direct;
+  if (direct && !direct.error) return direct;
+
+  // Allow relative links within the parent skills/ directory (e.g. ../prompt-creator/references/pack/...)
+  const skillsRoot = path.dirname(skillDir);
+  const resolved = path.resolve(skillDir, relPath);
+  const relToSkills = path.relative(skillsRoot, resolved);
+  if (!relToSkills.startsWith("..") && !path.isAbsolute(relToSkills)) {
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      return { content: fs.readFileSync(resolved, "utf8") };
+    }
+  }
 
   // Fall back to plugin-root sharedReferences declared in meta.json
   const skillName = path.basename(skillDir);

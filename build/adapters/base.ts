@@ -17,7 +17,7 @@ import {
   type ValidationIssue,
 } from "../validate-plugins.ts";
 import { isInsideRoot } from "../validation/common.ts";
-import type { EmissionResult, HarnessAdapter, VerificationResult } from "./types.ts";
+import type { EmissionResult, EmitOptions, HarnessAdapter, VerificationResult, VerifyOptions } from "./types.ts";
 
 export abstract class BaseHarnessAdapter implements HarnessAdapter {
   abstract readonly id: string;
@@ -66,7 +66,12 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
     return plan;
   }
 
-  async emit(plan: TranslationPlan, pluginDir: string, outputDir: string): Promise<EmissionResult> {
+  async emit(
+    plan: TranslationPlan,
+    pluginDir: string,
+    outputDir: string,
+    options: EmitOptions = {},
+  ): Promise<EmissionResult> {
     if (plan.blockingFailures.length > 0) {
       throw new Error(`Refusing to emit ${plan.plugin.name} for ${this.id}: ${plan.blockingFailures.join("; ")}`);
     }
@@ -83,17 +88,33 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
     await this.emitTargetFiles(plan, pluginDir, outputDir);
 
     const report = generateCompatibilityReport(plan);
+    const emitMetadata = options.emitReleaseMetadata ?? true;
     const compatibilityPath = path.join(outputDir, "compatibility.json");
-    fs.writeFileSync(compatibilityPath, `${JSON.stringify(report, null, 2)}\n`);
-    fs.writeFileSync(path.join(outputDir, "COMPATIBILITY.md"), renderCompatibilityMarkdown(report));
-
-    const { manifestPath, manifest } = writeContentManifestWithData(outputDir, pluginDir, {
+    let manifestPath = path.join(outputDir, "manifest.json");
+    let manifest = {
       plugin: plan.plugin.name,
       version: plan.plugin.version,
       target: this.id,
       adapterVersion: this.version,
       capabilityRegistryVersion: this.capabilityRegistryVersion,
-    });
+      inputs: {},
+      outputs: {},
+    };
+
+    if (emitMetadata) {
+      fs.writeFileSync(compatibilityPath, `${JSON.stringify(report, null, 2)}\n`);
+      fs.writeFileSync(path.join(outputDir, "COMPATIBILITY.md"), renderCompatibilityMarkdown(report));
+
+      const written = writeContentManifestWithData(outputDir, pluginDir, {
+        plugin: plan.plugin.name,
+        version: plan.plugin.version,
+        target: this.id,
+        adapterVersion: this.version,
+        capabilityRegistryVersion: this.capabilityRegistryVersion,
+      });
+      manifestPath = written.manifestPath;
+      manifest = written.manifest;
+    }
 
     return {
       ok: true,
@@ -106,7 +127,7 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
     };
   }
 
-  async verify(outputDir: string): Promise<VerificationResult> {
+  async verify(outputDir: string, options: VerifyOptions = {}): Promise<VerificationResult> {
     const errors: string[] = [];
     const containmentIssues: ValidationIssue[] = [];
     checkDirectoryContainment(outputDir, containmentIssues, this.containmentLabel);
@@ -116,22 +137,24 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
 
     await this.verifyTargetFiles(outputDir, errors);
 
-    const compatPath = path.join(outputDir, "compatibility.json");
-    if (!fs.existsSync(compatPath)) {
-      errors.push("Missing compatibility.json");
-    } else {
-      const prevErrors = errors.length;
-      const parsedCompat = this.readJsonSafe<unknown>(compatPath, "compatibility.json", errors);
-      if (errors.length === prevErrors && !this.validators.compatibility(parsedCompat)) {
-        errors.push("Emitted compatibility.json failed schema validation");
+    if (options.requireReleaseMetadata ?? true) {
+      const compatPath = path.join(outputDir, "compatibility.json");
+      if (!fs.existsSync(compatPath)) {
+        errors.push("Missing compatibility.json");
+      } else {
+        const prevErrors = errors.length;
+        const parsedCompat = this.readJsonSafe<unknown>(compatPath, "compatibility.json", errors);
+        if (errors.length === prevErrors && !this.validators.compatibility(parsedCompat)) {
+          errors.push("Emitted compatibility.json failed schema validation");
+        }
       }
-    }
 
-    if (!fs.existsSync(path.join(outputDir, "COMPATIBILITY.md"))) {
-      errors.push("Missing COMPATIBILITY.md");
-    }
-    if (!fs.existsSync(path.join(outputDir, "manifest.json"))) {
-      errors.push("Missing manifest.json");
+      if (!fs.existsSync(path.join(outputDir, "COMPATIBILITY.md"))) {
+        errors.push("Missing COMPATIBILITY.md");
+      }
+      if (!fs.existsSync(path.join(outputDir, "manifest.json"))) {
+        errors.push("Missing manifest.json");
+      }
     }
 
     this.verifyEmittedSkillLinks(outputDir, errors);

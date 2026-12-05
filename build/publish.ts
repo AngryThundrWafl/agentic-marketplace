@@ -17,11 +17,11 @@ export interface PublishOptions {
 }
 
 export function findPublishablePackages(
-  distRoot = path.join(REPO_ROOT, "dist"),
+  distRoot = path.join(REPO_ROOT, "out-npm"),
   pluginFilter?: string,
 ): string[] {
   if (!fs.existsSync(distRoot)) {
-    throw new Error(`Missing dist directory at ${distRoot}. Run \`corepack pnpm release-gate\` first.`);
+    throw new Error(`Missing npm package output directory at ${distRoot}. Run \`corepack pnpm build\` first.`);
   }
   const packageDirs: string[] = [];
   for (const pluginEntry of fs.readdirSync(distRoot, { withFileTypes: true })) {
@@ -65,7 +65,7 @@ export async function publishNpmPackages(options: PublishOptions = {}): Promise<
   const packageDirs = findPublishablePackages(options.distRoot, options.plugin);
   if (packageDirs.length === 0) {
     const scope = options.plugin ? ` for plugin "${options.plugin}"` : "";
-    throw new Error(`No publishable npm packages found under dist/${scope}`);
+    throw new Error(`No publishable npm packages found under ${options.distRoot ?? "out-npm/"}${scope}`);
   }
 
   if (options.tag !== undefined && !/^[A-Za-z0-9._-]+$/.test(options.tag)) {

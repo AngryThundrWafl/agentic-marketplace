@@ -5,6 +5,7 @@ import type { TranslationPlan } from "../translate/plan.ts";
 import {
   extractEnvPlaceholders,
   translateEnvPlaceholders,
+  validateMcpEndpointUrl,
   type McpConfigDocument,
   type McpServerSpec,
 } from "./config.ts";
@@ -29,7 +30,15 @@ function toClaudeServerEntry(spec: McpServerSpec): Record<string, unknown> {
 }
 
 function toAntigravityServerEntry(spec: McpServerSpec): Record<string, unknown> {
-  const vars = extractEnvPlaceholders(spec).map((name) => ({ name, title: name }));
+  const declaredVars = new Map((spec.variables ?? []).map((v) => [v.name, v]));
+  const vars = extractEnvPlaceholders(spec).map((name) => {
+    const declared = declaredVars.get(name);
+    return {
+      name,
+      title: declared?.title ?? name,
+      ...(declared?.description ? { description: declared.description } : {}),
+    };
+  });
   const common = {
     ...(vars.length > 0 ? { variables: vars } : {}),
     ...(spec.timeoutSeconds !== undefined ? { timeoutSeconds: spec.timeoutSeconds } : {}),
@@ -49,6 +58,43 @@ function toAntigravityServerEntry(spec: McpServerSpec): Record<string, unknown> 
     serverUrl: spec.url,
     ...(spec.headers ? { headers: spec.headers } : {}),
     ...common,
+  };
+}
+
+function toCursorServerEntry(spec: McpServerSpec): Record<string, unknown> {
+  if (spec.type === "stdio") {
+    return {
+      type: "stdio",
+      command: translateEnvPlaceholders(spec.command, "cursor-env"),
+      ...(spec.args ? { args: translateEnvPlaceholders(spec.args, "cursor-env") } : {}),
+      ...(spec.env ? { env: translateEnvPlaceholders(spec.env, "cursor-env") } : {}),
+      ...(spec.cwd ? { cwd: translateEnvPlaceholders(spec.cwd, "cursor-env") } : {}),
+    };
+  }
+  return {
+    type: spec.type,
+    url: translateEnvPlaceholders(spec.url, "cursor-env"),
+    ...(spec.headers ? { headers: translateEnvPlaceholders(spec.headers, "cursor-env") } : {}),
+  };
+}
+
+function toPortableServerEntry(name: string, spec: McpServerSpec): Record<string, unknown> | null {
+  if (spec.type === "stdio") {
+    return {
+      type: "stdio",
+      command: spec.command,
+      ...(spec.args ? { args: spec.args } : {}),
+      ...(spec.env ? { env: spec.env } : {}),
+      ...(spec.cwd ? { cwd: spec.cwd } : {}),
+    };
+  }
+  if (!validateMcpEndpointUrl(spec.url, name).ok) {
+    return null;
+  }
+  return {
+    type: spec.type,
+    url: spec.url,
+    ...(spec.headers ? { headers: spec.headers } : {}),
   };
 }
 
@@ -113,7 +159,7 @@ export function emitTargetMcpArtifacts(
   const entries = getEmittedMcpServerEntries(mcpConfig, plan);
   if (entries.length === 0) return;
 
-  if (targetId === "anthropic.claude-code.cli") {
+  if (targetId === "anthropic.claude-code.cli" || targetId === "openai.codex.cli:codex-native") {
     const dest = path.join(outputDir, ".mcp.json");
     if (fs.existsSync(dest)) return;
     const mcpServers: Record<string, unknown> = {};
@@ -151,6 +197,35 @@ export function emitTargetMcpArtifacts(
     existing.$schema ??= "https://opencode.ai/config.json";
     existing.mcp = { servers };
     fs.writeFileSync(dest, `${JSON.stringify(existing, null, 2)}\n`);
+    return;
+  }
+
+  if (targetId === "anysphere.cursor.ide") {
+    const dest = path.join(outputDir, "mcp.json");
+    if (fs.existsSync(dest)) return;
+    const mcpServers: Record<string, unknown> = {};
+    for (const [name, spec] of entries) {
+      mcpServers[name] = toCursorServerEntry(spec);
+    }
+    fs.writeFileSync(dest, `${JSON.stringify({ mcpServers }, null, 2)}\n`);
+    return;
+  }
+
+  if (targetId === "github.copilot.cli" || targetId === "openai.codex.cli") {
+    const dest = path.join(outputDir, "mcp.json");
+    if (fs.existsSync(dest)) return;
+    const mcpServers: Record<string, unknown> = {};
+    for (const [name, spec] of entries) {
+      const entry = toPortableServerEntry(name, spec);
+      if (entry) {
+        mcpServers[name] = entry;
+      }
+    }
+    if (Object.keys(mcpServers).length === 0) return;
+    fs.writeFileSync(
+      dest,
+      `${JSON.stringify({ $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json", mcpServers }, null, 2)}\n`,
+    );
     return;
   }
 

@@ -44,6 +44,20 @@ targets:
     budgets:
       skillDescriptionMaxChars: 1024
 
+  anysphere.cursor.ide:
+    agentPlugins10: unknown
+    pluginRootExpansion: unsupported
+    agentSkills: unknown
+    mcpStdio: unknown
+    mcpStreamableHttp: unknown
+    mcpSse: unknown
+    agents: unknown
+    commands: unknown
+    rules: unknown
+    hooks: unknown
+    budgets:
+      skillDescriptionMaxChars: 1024
+
   google.antigravity.app:
     agentPlugins10: unknown
     pluginRootExpansion: unknown

@@ -7,7 +7,7 @@
   "documentationUrl": "https://github.com/earendil-works/pi-coding-agent",
   "lastVerifiedDate": "2026-11-26",
   "testedRuntimeVersion": "1.6.1",
-  "testReference": "tests/opencode-and-pi-adapters.test.ts",
+  "testReference": "tests/integration/cli-behavioral.test.ts",
   "knownLimitations": [
     "Pi packages do not define a portable MCP component; MCP servers are configured separately via `pi mcp add`, `.pi/mcp.json`, or `~/.pi/agent/mcp.json`."
   ]

@@ -10,56 +10,29 @@ afterEach(() => {
   temp.cleanup();
 });
 
-function listFilesRecursive(dir: string, prefix = ""): string[] {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      files.push(...listFilesRecursive(path.join(dir, entry.name), rel));
-    } else {
-      files.push(rel);
-    }
-  }
-  return files.sort();
-}
-
-describe("shared-references materialization", () => {
-  it("emits prompt-engineering reference pack once under sharedDir and rewrites SKILL.md links", () => {
+describe("shared-references and self-contained prompt-engineering pack", () => {
+  it("keeps prompt-engineering self-contained inside agent-plugin/skills/prompt-creator/references/pack without duplication", () => {
     const pluginDir = path.join(REPO_ROOT, "plugins/prompt-engineering");
-    const sharedRefs = path.join(pluginDir, "references");
     const promptPack = path.join(pluginDir, "agent-plugin/skills/prompt-creator/references/pack");
     const skillPack = path.join(pluginDir, "agent-plugin/skills/skill-creator/references/pack");
 
-    expect(fs.existsSync(sharedRefs)).toBe(true);
-    expect(fs.existsSync(promptPack)).toBe(false);
+    expect(fs.existsSync(path.join(pluginDir, "references"))).toBe(false);
+    expect(fs.existsSync(path.join(promptPack, "gemini/core.md"))).toBe(true);
     expect(fs.existsSync(skillPack)).toBe(false);
 
-    const tmpOut = temp.makeTempDir("shared-refs-");
-    const tmpSkills = path.join(tmpOut, "skills");
-    fs.cpSync(path.join(pluginDir, "agent-plugin/skills"), tmpSkills, { recursive: true });
-    materializeSharedReferences(pluginDir, tmpSkills);
-
-    const expectedFiles = listFilesRecursive(sharedRefs);
-    expect(expectedFiles.length).toBeGreaterThan(0);
-
-    const sharedPack = path.join(tmpOut, "references/pack");
-    expect(listFilesRecursive(sharedPack)).toEqual(expectedFiles);
-    for (const file of expectedFiles) {
-      expect(fs.readFileSync(path.join(sharedPack, file), "utf8")).toBe(
-        fs.readFileSync(path.join(sharedRefs, file), "utf8"),
-      );
-    }
-
-    for (const skillName of ["prompt-creator", "skill-creator"]) {
-      expect(fs.existsSync(path.join(tmpSkills, skillName, "references/pack"))).toBe(false);
-      const skillMd = fs.readFileSync(path.join(tmpSkills, skillName, "SKILL.md"), "utf8");
-      expect(skillMd).toContain("(../../references/pack/gemini/core.md)");
-      expect(skillMd).not.toContain("(references/pack/");
-    }
+    const promptSkillMd = fs.readFileSync(
+      path.join(pluginDir, "agent-plugin/skills/prompt-creator/SKILL.md"),
+      "utf8",
+    );
+    const skillCreatorMd = fs.readFileSync(
+      path.join(pluginDir, "agent-plugin/skills/skill-creator/SKILL.md"),
+      "utf8",
+    );
+    expect(promptSkillMd).toContain("(references/pack/gemini/core.md)");
+    expect(skillCreatorMd).toContain("(../prompt-creator/references/pack/gemini/core.md)");
   });
 
-  it("supports per-skill materialization when sharedDir is omitted", () => {
+  it("supports sharedDir materialization and per-skill materialization for fixture plugins declaring sharedReferences", () => {
     const pluginDir = temp.makeTempDir("per-skill-refs-plugin-");
     const outRoot = temp.makeTempDir("per-skill-refs-out-");
     const skillsOut = path.join(outRoot, "skills");

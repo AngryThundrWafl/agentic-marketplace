@@ -60,6 +60,9 @@ jobs:
       - name: Run release gate
         run: pnpm release-gate
 
+      - name: Build full release bundles (with SBOM/checksums/provenance)
+        run: pnpm build:release-bundle
+
       - name: Verify synchronized plugin versions
         run: node --experimental-strip-types build/release/verify-version-sync.ts --tag "${{ steps.meta.outputs.tag }}"
 
@@ -68,7 +71,7 @@ jobs:
           mkdir -p release-assets
           PLUGIN="${{ steps.meta.outputs.plugin }}"
           VERSION="${{ steps.meta.outputs.version }}"
-          for target_dir in "dist/${PLUGIN}"/*; do
+          for target_dir in "dist/${PLUGIN}"/* "out-npm/${PLUGIN}"/*; do
             [ -d "$target_dir" ] || continue
             target="$(basename "$target_dir")"
             for req in manifest.json compatibility.json COMPATIBILITY.md bom.cdx.json SHA256SUMS provenance.json; do

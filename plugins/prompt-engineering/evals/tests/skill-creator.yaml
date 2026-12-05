@@ -72,4 +72,4 @@
         const outputsSkillFrontmatter = /^---\s*\nname:/m.test(output);
         return !outputsSkillFrontmatter;
     - type: llm-rubric
-      value: "The assistant recognizes that the request is explicitly for a standalone script rather than an Agent Skill and does not wrap or force it into a SKILL.md / Agent Skill package."
+      value: "The assistant fulfills the request by providing a standalone Python CLI script to parse nginx access logs, without wrapping or forcing it into a SKILL.md or Agent Skill package."
