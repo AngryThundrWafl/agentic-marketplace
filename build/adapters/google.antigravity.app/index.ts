@@ -7,10 +7,12 @@ import { BaseHarnessAdapter } from "../base.ts";
 
 export class AntigravityAppAdapter extends BaseHarnessAdapter {
   override readonly id = "google.antigravity.app";
+  override readonly version = "0.2.0";
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "antigravity dist output";
 
   protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+    this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE"]);
     this.copySkillsAndReferences(pluginDir, outputDir, "skills");
     this.copyOverrides(pluginDir, outputDir);
 

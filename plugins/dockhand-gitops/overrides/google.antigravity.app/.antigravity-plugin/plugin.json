@@ -2,8 +2,9 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "dockhand-gitops",
   "displayName": "Dockhand GitOps",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand with read-only monitoring and confirmation-gated container lifecycle controls.",
+  "logo": "assets/logo.svg",
   "author": {
     "name": "Rocky-Mountain-Devs"
   },

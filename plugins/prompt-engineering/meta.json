@@ -59,6 +59,18 @@
         "opencode.opencode.cli": "unsupported",
         "earendil.pi.package": "unsupported"
       }
+    },
+    {
+      "id": "prompt-engineering:native-override:antigravity-logo",
+      "source": "overrides/google.antigravity.app/assets/logo.svg",
+      "optional": true,
+      "translations": {
+        "github.copilot.cli": "unsupported",
+        "anthropic.claude-code.cli": "unsupported",
+        "google.antigravity.app": "exact",
+        "opencode.opencode.cli": "unsupported",
+        "earendil.pi.package": "unsupported"
+      }
     }
   ],
   "secrets": [],
@@ -69,7 +81,8 @@
       "targets": [
         "skills/prompt-creator/references/pack",
         "skills/skill-creator/references/pack"
-      ]
+      ],
+      "sharedDir": "references/pack"
     }
   ]
 }

@@ -184,6 +184,10 @@
               "type": "string",
               "pattern": "^skills/[a-z0-9-]+/references/.+$"
             }
+          },
+          "sharedDir": {
+            "type": "string",
+            "pattern": "^references(?:/[a-z0-9-]+)*$"
           }
         }
       }

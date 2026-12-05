@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.5 (2026-12-05)
+- Added bundled Antigravity plugin icon (`overrides/google.antigravity.app/assets/logo.svg` + `"logo"` in `.antigravity-plugin/plugin.json`) and included `README.md` and `LICENSE` in the emitted `google.antigravity.app` package so `agy plugin validate --strict` passes with zero warnings.
+
 ## 1.0.4 (2026-12-01)
 - Hardened the Pi MCP extension (`overrides/earendil.pi.package/extensions/index.js`) to validate `DOCKHAND_MCP_URL` via `new URL()` requiring `https:` (or `http:` only for loopback hosts `localhost`, `127.0.0.1`, `::1`, `[::1]`) and to require a non-empty `DOCKHAND_MCP_AUTH_TOKEN`, skipping registration cleanly when missing or invalid.
 - Updated `README.md` with OpenCode and Pi setup and filtering notes, listed `overrides/earendil.pi.package/extensions/index.js` under Contents, and replaced the duplicated inline changelog with a link to `CHANGELOG.md`.

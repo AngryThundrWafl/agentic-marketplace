@@ -1,0 +1,37 @@
+{
+  "name": "@angrythundrwafl/dockhand-gitops-opencode",
+  "version": "1.0.5",
+  "description": "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand with read-only monitoring and confirmation-gated container lifecycle controls.",
+  "author": "Rocky-Mountain-Devs",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "dockhand",
+    "mcp-dockhand",
+    "gitops",
+    "docker",
+    "homelab",
+    "monitoring"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngryThundrWafl/agentic-marketplace.git"
+  },
+  "files": [
+    "index.js",
+    "opencode.json",
+    ".opencode/skills",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}

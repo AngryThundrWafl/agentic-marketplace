@@ -1,0 +1,74 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "dockhand-gitops-github.copilot.cli",
+      "version": "1.0.5"
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "name": "compatibility.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a659a0c2fc08ce605b61fb030ed753d69425b80afc3070d62fa8dc673d0d2538"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "COMPATIBILITY.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "73b5f2db120696e09a04646ad7ce66ce2df73b2bd250118aa497e1ac6abfad96"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "plugin.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c994c861fed7860a86b6cde03e348084b8b4b3996bec1784ac5cb519cdcda138"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/references/gitops-validation.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "528f3cb6d964e3e03af6a7b6ea1745ea755ed7209e767a0990cf7432e768cb08"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/references/tools-and-guardrails.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f872e446e97b4e42cb0b78220174168e8383202aade5be7a048fe413db3208e6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/SKILL.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "255b5fa22ab400cac4a62938dbaac73279584642ba7dd682c8fd1348899716a0"
+        }
+      ]
+    }
+  ]
+}

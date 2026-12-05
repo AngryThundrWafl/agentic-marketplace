@@ -23,7 +23,7 @@ The repository uses a normalized internal representation (`build/model/`) to dec
 | `meta.json` | Internal metadata: targets, optionality, budgets, secrets, translation declarations | **Never shipped in the portable package** |
 | `tests/` | Plugin-level and repo-level verification | Never shipped |
 | `capabilities/` | Versioned capability registry + evidence | Never shipped in a plugin |
-| `marketplaces/` | Committed catalog inputs | Catalogs, not plugin packages |
+| `marketplaces/` & root `.*` catalogs | Committed unified catalog (`marketplaces/catalog.json`) and root harness marketplaces | Catalogs pointing to `dist/<plugin>/<target>/`, not plugin packages |
 
 ---
 
