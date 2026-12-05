@@ -81,12 +81,12 @@ function readContainedFile(rootDir, relPath) {
   return null;
 }
 
-function readContainedSkillFile(skillDir, relPath) {
+export function readContainedSkillFile(skillDir, relPath) {
   if (typeof relPath !== "string" || relPath.length === 0 || path.isAbsolute(relPath)) {
     return { error: `Invalid relative path: ${String(relPath)}` };
   }
   const direct = readContainedFile(skillDir, relPath);
-  if (direct) return direct;
+  if (direct && !direct.error) return direct;
 
   // Allow relative links within the parent skills/ directory (e.g. ../prompt-creator/references/pack/...)
   const skillsRoot = path.dirname(skillDir);

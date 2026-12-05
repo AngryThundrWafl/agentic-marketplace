@@ -123,9 +123,12 @@ export function validateMcpFile(
       }
     } else if (server.type === "streamable-http" || server.type === "sse") {
       if (typeof server.url === "string") {
-        const hasEnvPlaceholder = /\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(server.url);
-        if (!(options?.allowEnvUrlPlaceholders && hasEnvPlaceholder)) {
-          const urlCheck = validateMcpEndpointUrl(server.url, serverName);
+        const isWholeUrlPlaceholder = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(server.url.trim());
+        if (!(options?.allowEnvUrlPlaceholders && isWholeUrlPlaceholder)) {
+          const urlToCheck = options?.allowEnvUrlPlaceholders
+            ? server.url.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/g, "placeholder")
+            : server.url;
+          const urlCheck = validateMcpEndpointUrl(urlToCheck, serverName);
           if (!urlCheck.ok) {
             issues.push({
               code: urlCheck.code,

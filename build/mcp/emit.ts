@@ -159,7 +159,7 @@ export function emitTargetMcpArtifacts(
   const entries = getEmittedMcpServerEntries(mcpConfig, plan);
   if (entries.length === 0) return;
 
-  if (targetId === "anthropic.claude-code.cli") {
+  if (targetId === "anthropic.claude-code.cli" || targetId === "openai.codex.cli:codex-native") {
     const dest = path.join(outputDir, ".mcp.json");
     if (fs.existsSync(dest)) return;
     const mcpServers: Record<string, unknown> = {};

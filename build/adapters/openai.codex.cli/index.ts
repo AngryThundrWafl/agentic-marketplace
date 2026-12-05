@@ -29,6 +29,11 @@ export class CodexCliAdapter extends BaseHarnessAdapter {
       this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE"]);
       this.copySkillsAndReferences(pluginDir, outputDir, "skills");
       this.copyOverrides(pluginDir, outputDir);
+
+      const mcpConfig = loadEffectiveMcpConfig(pluginDir);
+      if (mcpConfig) {
+        emitTargetMcpArtifacts("openai.codex.cli:codex-native", mcpConfig, outputDir, plan);
+      }
       return;
     }
 

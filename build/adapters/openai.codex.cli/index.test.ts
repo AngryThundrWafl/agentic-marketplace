@@ -38,6 +38,18 @@ describe("openai.codex.cli adapter", () => {
       "---\nname: demo\ndescription: Demo skill.\n---\n\n# Demo\n",
     );
     fs.writeFileSync(
+      path.join(dir, "mcp.spec.json"),
+      JSON.stringify({
+        mcpServers: {
+          remote: {
+            type: "streamable-http",
+            url: "${REMOTE_URL}",
+            headers: { Authorization: "Bearer ${REMOTE_TOKEN}" },
+          },
+        },
+      }),
+    );
+    fs.writeFileSync(
       path.join(dir, "meta.json"),
       JSON.stringify({
         targets: [
@@ -49,6 +61,12 @@ describe("openai.codex.cli adapter", () => {
             id: "codex-demo:skill:demo",
             source: "agent-plugin/skills/demo/SKILL.md",
             optional: false,
+            translations: { "openai.codex.cli": "exact" },
+          },
+          {
+            id: "codex-demo:mcp-server:remote",
+            source: "mcp.spec.json",
+            optional: true,
             translations: { "openai.codex.cli": "exact" },
           },
         ],
@@ -65,5 +83,14 @@ describe("openai.codex.cli adapter", () => {
     await adapter.emit(adapter.plan(plugin, plugin.targets[1]!, registry), dir, outNative);
     expect((await adapter.verify(outNative)).ok).toBe(true);
     expect(fs.existsSync(path.join(outNative, ".codex-plugin/plugin.json"))).toBe(true);
+    expect(fs.existsSync(path.join(outNative, ".mcp.json"))).toBe(true);
+    const codexMcp = JSON.parse(fs.readFileSync(path.join(outNative, ".mcp.json"), "utf8")) as {
+      mcpServers: { remote: { type: string; url: string } };
+    };
+    expect(codexMcp.mcpServers.remote).toEqual({
+      type: "http",
+      url: "${REMOTE_URL}",
+      headers: { Authorization: "Bearer ${REMOTE_TOKEN}" },
+    });
   });
 });

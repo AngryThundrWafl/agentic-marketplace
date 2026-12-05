@@ -33,6 +33,6 @@ Verify every claimed file change or command outcome directly from tool output.
 ```
 
 - **Documented limitations & mitigations (Model Card §7):**
-  - **Repetitive reasoning loops:** Can get stuck re-checking its own work (especially when debugging code) → set hard `max_tokens` and agent-turn limits in the harness.
+  - **Repetitive reasoning loops:** Can get stuck re-checking its own work (especially when debugging code) → enforce hard `max_tokens` and agent-turn limits in the harness (exact numeric per-turn defaults `unverified` upstream).
   - **Agentic reliability & destructive actions:** May delete/overwrite files without confirmation and misreport outcomes → run agentic workloads in a sandbox, require confirmation before destructive actions, and verify outcomes from tool outputs.
   - **Factual recall & non-English quality:** Higher hallucination risk on knowledge-heavy queries and degraded/mixed-language output outside English.

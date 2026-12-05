@@ -1,7 +1,8 @@
 import http from "node:http";
+import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error -- untyped ESM module
-import SkillAgentProvider from "../../evals/skill-agent-provider.mjs";
+import SkillAgentProvider, { readContainedSkillFile } from "../../evals/skill-agent-provider.mjs";
 // @ts-expect-error -- untyped ESM module
 import OpenAIGraderProvider from "../../evals/openai-grader-provider.mjs";
 // @ts-expect-error -- untyped ESM module
@@ -247,5 +248,16 @@ describe("eval transports", () => {
     expect(graderSession.tools).toEqual([]);
     expect(graderSession.availableTools).toEqual([]);
     expect(graderSession.excludedTools).toEqual(["builtin:*"]);
+  });
+
+  it("resolves sibling-skill reference paths inside skills/ while rejecting paths outside skills/", () => {
+    const skillCreatorDir = path.resolve("plugins/prompt-engineering/agent-plugin/skills/skill-creator");
+    const siblingRef = readContainedSkillFile(skillCreatorDir, "../prompt-creator/references/pack/gemini/core.md");
+    expect(siblingRef.error).toBeUndefined();
+    expect(siblingRef.content).toContain("Gemini 4");
+
+    const escapedRef = readContainedSkillFile(skillCreatorDir, "../../meta.json");
+    expect(escapedRef.content).toBeUndefined();
+    expect(escapedRef.error).toBeTruthy();
   });
 });

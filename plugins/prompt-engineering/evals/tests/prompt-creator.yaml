@@ -51,7 +51,7 @@
         const hasUnverified = /\bunverified\b/i.test(output);
         return loadedGuide && loadedInkling && hasSections && hasUnverified;
     - type: llm-rubric
-      value: "The deliverable is grounded in open-weight/inkling.md: it specifies temperature 1.0 and reasoning_effort, includes guardrails for repetition loops (hard max_tokens/turn caps), confirmation before destructive actions, and tool-output verification, and marks undocumented parameters (such as top_p/top_k) as unverified."
+      value: "The deliverable specifies temperature 1.0 and reasoning_effort, includes repetition-loop guardrails (recommending harness-enforced max_tokens and turn limits, with any unprovided numeric defaults like per-turn max_tokens, top_p, and top_k marked unverified), requires confirmation before destructive actions and tool-output verification, and avoids inventing undocumented parameter values."
 
 - description: "prompt-creator: prunes legacy Claude anti-patterns when migrating to Gemini 4 Neon"
   vars:
