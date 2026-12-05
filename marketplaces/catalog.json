@@ -4,7 +4,7 @@
   "entries": [
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "adapterVersion": "0.1.0",
@@ -24,6 +24,10 @@
           "optional": true
         },
         {
+          "id": "dockhand-gitops:native-override:antigravity-logo",
+          "optional": true
+        },
+        {
           "id": "dockhand-gitops:native-override:antigravity-mcp",
           "optional": true
         },
@@ -39,7 +43,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
       "adapterVersion": "0.1.0",
@@ -59,6 +63,10 @@
           "optional": true
         },
         {
+          "id": "dockhand-gitops:native-override:antigravity-logo",
+          "optional": true
+        },
+        {
           "id": "dockhand-gitops:native-override:antigravity-mcp",
           "optional": true
         },
@@ -74,7 +82,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
       "adapterVersion": "0.1.0",
@@ -90,6 +98,10 @@
           "optional": true
         },
         {
+          "id": "dockhand-gitops:native-override:antigravity-logo",
+          "optional": true
+        },
+        {
           "id": "dockhand-gitops:native-override:antigravity-mcp",
           "optional": true
         },
@@ -109,10 +121,10 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
-      "adapterVersion": "0.1.0",
+      "adapterVersion": "0.2.0",
       "emitted": [
         {
           "id": "dockhand-gitops:skill:dockhand-gitops",
@@ -120,6 +132,10 @@
         },
         {
           "id": "dockhand-gitops:native-override:antigravity-plugin",
+          "status": "exact"
+        },
+        {
+          "id": "dockhand-gitops:native-override:antigravity-logo",
           "status": "exact"
         },
         {
@@ -144,7 +160,7 @@
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
       "adapterVersion": "0.1.0",
@@ -164,6 +180,10 @@
           "optional": true
         },
         {
+          "id": "dockhand-gitops:native-override:antigravity-logo",
+          "optional": true
+        },
+        {
           "id": "dockhand-gitops:native-override:antigravity-mcp",
           "optional": true
         },
@@ -179,7 +199,7 @@
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "adapterVersion": "0.1.0",
@@ -197,12 +217,16 @@
         {
           "id": "prompt-engineering:native-override:antigravity-plugin",
           "optional": true
+        },
+        {
+          "id": "prompt-engineering:native-override:antigravity-logo",
+          "optional": true
         }
       ]
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
       "adapterVersion": "0.1.0",
@@ -220,12 +244,16 @@
         {
           "id": "prompt-engineering:native-override:antigravity-plugin",
           "optional": true
+        },
+        {
+          "id": "prompt-engineering:native-override:antigravity-logo",
+          "optional": true
         }
       ]
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
       "adapterVersion": "0.1.0",
@@ -243,15 +271,19 @@
         {
           "id": "prompt-engineering:native-override:antigravity-plugin",
           "optional": true
+        },
+        {
+          "id": "prompt-engineering:native-override:antigravity-logo",
+          "optional": true
         }
       ]
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
-      "adapterVersion": "0.1.0",
+      "adapterVersion": "0.2.0",
       "emitted": [
         {
           "id": "prompt-engineering:skill:prompt-creator",
@@ -263,6 +295,10 @@
         },
         {
           "id": "prompt-engineering:native-override:antigravity-plugin",
+          "status": "exact"
+        },
+        {
+          "id": "prompt-engineering:native-override:antigravity-logo",
           "status": "exact"
         }
       ],
@@ -270,7 +306,7 @@
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
       "adapterVersion": "0.1.0",
@@ -287,6 +323,10 @@
       "omitted": [
         {
           "id": "prompt-engineering:native-override:antigravity-plugin",
+          "optional": true
+        },
+        {
+          "id": "prompt-engineering:native-override:antigravity-logo",
           "optional": true
         }
       ]

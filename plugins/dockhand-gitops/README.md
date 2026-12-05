@@ -54,6 +54,14 @@ Add the `dockhand` server to `~/.copilot/mcp-config.json`:
 - `agent-plugin/skills/dockhand-gitops/references/tools-and-guardrails.md` — Verified `v1.19.0` 38-tool allowlist and excluded high-risk tools.
 - `agent-plugin/skills/dockhand-gitops/references/gitops-validation.md` — GitOps topology, desired-vs-live validation checklist, and report template.
 
+## Install in Google Antigravity
+
+Install the pre-built, self-contained Antigravity package directly from `main` (no local clone or build required), then configure `DOCKHAND_MCP_URL` and `DOCKHAND_MCP_AUTH_TOKEN` in `/plugin` or **Customizations > Installed**:
+
+```bash
+agy plugin install https://github.com/AngryThundrWafl/agentic-marketplace/tree/main/dist/dockhand-gitops/google.antigravity.app
+```
+
 ## Changelog
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the full release history.

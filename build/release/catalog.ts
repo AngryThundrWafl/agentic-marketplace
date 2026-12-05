@@ -7,10 +7,12 @@ export interface CatalogEntryInput {
   description: string;
   developmentOnly: boolean;
   sourcePath: string;
+  repoSourcePath?: string;
   releaseRef?: string;
 }
 
 export interface MarketplaceOptions {
+  catalogRootDir?: string;
   repository?: string;
   releaseRefs?: Record<string, string>;
   preserveExistingReleaseRefs?: boolean;
@@ -65,7 +67,7 @@ function buildMarketplacePlugins(
               source: "github",
               repo: options.repository,
               ref,
-              path: e.sourcePath.replace(/^\.\//, ""),
+              path: (e.repoSourcePath ?? e.sourcePath).replace(/^\.\//, ""),
             }
           : e.sourcePath;
 
@@ -104,21 +106,28 @@ export function generateMarketplaces(
     return e.report.emitted.some((c) => c.status === "exact" || c.status === "equivalent");
   });
 
+  const catalogRootDir = options.catalogRootDir ?? marketplacesDir;
+
   const claudePlugins = buildMarketplacePlugins(eligible, "anthropic.claude-code.cli", effectiveOptions);
   writeMarketplaceFile(
-    path.join(marketplacesDir, ".claude-plugin/marketplace.json"),
+    path.join(catalogRootDir, ".claude-plugin/marketplace.json"),
     "Generated Claude Code marketplace catalog derived from compatibility.json.",
     claudePlugins,
   );
 
   const portablePlugins = buildMarketplacePlugins(eligible, "github.copilot.cli", effectiveOptions);
   writeMarketplaceFile(
-    path.join(marketplacesDir, ".cursor-plugin/marketplace.json"),
+    path.join(catalogRootDir, ".github/plugin/marketplace.json"),
+    "Generated GitHub Copilot CLI marketplace catalog derived from compatibility.json.",
+    portablePlugins,
+  );
+  writeMarketplaceFile(
+    path.join(catalogRootDir, ".cursor-plugin/marketplace.json"),
     "Generated Cursor marketplace catalog derived from compatibility.json.",
     portablePlugins,
   );
   writeMarketplaceFile(
-    path.join(marketplacesDir, ".agents/plugins/marketplace.json"),
+    path.join(catalogRootDir, ".agents/plugins/marketplace.json"),
     "Generated portable .agents/plugins marketplace catalog derived from compatibility.json.",
     portablePlugins,
   );

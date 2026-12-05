@@ -4,9 +4,9 @@ A portable Agent Plugins v1.0.0 and Google Antigravity v1 package providing a se
 
 ## Contents
 
-### Bundled Reference Pack (`references/`, materialized to `skills/*/references/pack/` on build)
+### Bundled Reference Pack (`references/`, emitted once per target as `references/pack/`)
 
-Every file under [`references/`](references/) (30 leaf documents organized by family under `claude/`, `openai/`, `gemini/`, `open-weight/`, and `shared/`) is a self-contained, single-topic **leaf document** maintained once at the plugin root, materialized into each skill's `references/pack/` directory during build, and distilled from official Claude Platform documentation, OpenAI API docs, Google Gemini API docs and DeepMind model cards, open-weight model cards/vendor guides, and the Agent Plugins / Agent Skills specifications (see [`SOURCES.md`](SOURCES.md) for exact URLs, fetch dates, and the model lifecycle/deprecation policy). Claims are tagged `[Claude docs]`, `[Vendor]`, or `[General]`, and gaps where sources are silent are marked `unverified`.
+Every file under [`references/`](references/) (30 leaf documents organized by family under `claude/`, `openai/`, `gemini/`, `open-weight/`, and `shared/`) is a self-contained, single-topic **leaf document** maintained once at the plugin root, emitted once per target (`references/pack/` or `.opencode/references/pack/`) with rewritten `../../references/pack/` links in built `SKILL.md` files, and distilled from official Claude Platform documentation, OpenAI API docs, Google Gemini API docs and DeepMind model cards, open-weight model cards/vendor guides, and the Agent Plugins / Agent Skills specifications (see [`SOURCES.md`](SOURCES.md) for exact URLs, fetch dates, and the model lifecycle/deprecation policy). Claims are tagged `[Claude docs]`, `[Vendor]`, or `[General]`, and gaps where sources are silent are marked `unverified`.
 
 See [`prompt-creator/SKILL.md`](agent-plugin/skills/prompt-creator/SKILL.md) for the family-grouped routing table across all 30 pack files.
 
@@ -22,6 +22,14 @@ See [`prompt-creator/SKILL.md`](agent-plugin/skills/prompt-creator/SKILL.md) for
 - Portable manifest: `agent-plugin/plugin.json` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`).
 - Antigravity manifest: `overrides/google.antigravity.app/.antigravity-plugin/plugin.json` (`https://antigravity.google/schemas/v1/plugin.json`).
 - No `mcp.json` / `mcp_config.json` servers are included in this plugin.
+
+## Install in Google Antigravity
+
+Install the pre-built, self-contained Antigravity package directly from `main` (no local clone or build required):
+
+```bash
+agy plugin install https://github.com/AngryThundrWafl/agentic-marketplace/tree/main/dist/prompt-engineering/google.antigravity.app
+```
 
 ## Changelog
 

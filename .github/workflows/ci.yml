@@ -21,7 +21,9 @@ jobs:
         with:
           install-harness-clis: "true"
       - run: pnpm release-gate
-      - name: Verify committed marketplaces/ is up to date
-        run: git diff --exit-code marketplaces/
+      - name: Verify committed dist/ and marketplace catalogs are up to date
+        run: |
+          git diff --exit-code dist/ marketplaces/ .github/plugin/ .claude-plugin/ .cursor-plugin/ .agents/
+          test -z "$(git ls-files --others --exclude-standard dist/ marketplaces/ .github/plugin/ .claude-plugin/ .cursor-plugin/ .agents/)"
       - name: Run mechanical hash-bump check (if baseline dist exists)
         run: node --experimental-strip-types build/release/check-hash-bumps.ts

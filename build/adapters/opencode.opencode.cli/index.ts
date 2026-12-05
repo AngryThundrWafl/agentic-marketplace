@@ -42,6 +42,7 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
 
     const openCodeConfigPath = path.join(outputDir, "opencode.json");
     const hasSkills = fs.existsSync(path.join(outputDir, ".opencode/skills"));
+    const hasSharedRefs = fs.existsSync(path.join(outputDir, ".opencode/references"));
     const hasAgents = fs.existsSync(path.join(outputDir, ".opencode/agents"));
     const hasCommands = fs.existsSync(path.join(outputDir, ".opencode/commands"));
 
@@ -90,6 +91,7 @@ export default {
       "index.js",
       "opencode.json",
       ...(hasSkills ? [".opencode/skills"] : []),
+      ...(hasSharedRefs ? [".opencode/references"] : []),
       ...(hasAgents ? [".opencode/agents"] : []),
       ...(hasCommands ? [".opencode/commands"] : []),
       ...["README.md", "LICENSE", "CHANGELOG.md"].filter((docFile) => fs.existsSync(path.join(outputDir, docFile))),

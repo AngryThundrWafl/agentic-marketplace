@@ -19,6 +19,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 export interface FullBuildOptions {
   distDir?: string;
   marketplacesDir?: string;
+  catalogRootDir?: string;
   repository?: string;
   releaseRefs?: Record<string, string>;
   preserveExistingReleaseRefs?: boolean;
@@ -46,8 +47,9 @@ export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptio
     : "missing";
 
   const pluginsDir = path.join(repoRoot, "plugins");
-  const distDir = options.distDir ?? path.join(repoRoot, "dist");
-  const marketplacesDir = options.marketplacesDir ?? path.join(repoRoot, "marketplaces");
+  const distDir = path.resolve(options.distDir ?? path.join(repoRoot, "dist"));
+  const marketplacesDir = path.resolve(options.marketplacesDir ?? path.join(repoRoot, "marketplaces"));
+  const catalogRootDir = path.resolve(options.catalogRootDir ?? repoRoot);
 
   const buildTasks: Array<() => Promise<CatalogEntryInput>> = [];
   const pluginEntries = fs
@@ -82,11 +84,20 @@ export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptio
 
         writeReleaseBundle(outDir, emission.manifest, lockfileHash);
 
+        const rawRel = path.relative(catalogRootDir, outDir).replace(/\\/g, "/");
+        const localSourcePath =
+          rawRel.length === 0
+            ? "."
+            : path.isAbsolute(rawRel) || rawRel.startsWith(".")
+              ? rawRel
+              : `./${rawRel}`;
+
         return {
           report: emission.report,
           description: plugin.description,
           developmentOnly: plugin.developmentOnly,
-          sourcePath: `./plugins/${plugin.name}`,
+          sourcePath: localSourcePath,
+          repoSourcePath: `dist/${plugin.name}/${target.id}`,
         };
       });
     }
@@ -121,6 +132,7 @@ export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptio
     options.preserveExistingReleaseRefs ?? process.env.MARKETPLACE_PRESERVE_EXISTING_REFS === "true";
 
   generateMarketplaces(catalogEntries, marketplacesDir, {
+    catalogRootDir,
     ...(repository ? { repository } : {}),
     ...(releaseRefs ? { releaseRefs } : {}),
     preserveExistingReleaseRefs,

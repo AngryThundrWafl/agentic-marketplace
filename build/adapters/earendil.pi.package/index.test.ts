@@ -31,11 +31,16 @@ describe("earendil.pi.package adapter", () => {
       const pkg = JSON.parse(fs.readFileSync(path.join(out1, "package.json"), "utf8")) as {
         name: string;
         keywords: string[];
+        files: string[];
         pi: { skills: string[]; extensions?: string[] };
       };
       expect(pkg.name).toBe(`@angrythundrwafl/${pluginName}`);
       expect(pkg.keywords).toContain("pi-package");
       expect(pkg.pi.skills).toEqual(["./skills"]);
+      if (pluginName === "prompt-engineering") {
+        expect(pkg.files).toContain("references");
+        expect(fs.existsSync(path.join(out1, "references/pack/gemini/core.md"))).toBe(true);
+      }
       if (pluginName === "dockhand-gitops") {
         expect(pkg.pi.extensions).toEqual(["./extensions"]);
         expect(fs.existsSync(path.join(out1, "extensions/index.js"))).toBe(true);

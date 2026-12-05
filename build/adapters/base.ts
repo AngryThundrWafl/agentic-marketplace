@@ -5,6 +5,7 @@ import type { CapabilityRegistry } from "../capabilities/registry.ts";
 import { writeContentManifestWithData } from "../emit/manifest.ts";
 import type { SourcePluginManifest } from "../emit/npm-package.ts";
 import { materializeSharedReferences } from "../emit/shared-references.ts";
+import { extractMarkdownLinkDestinations } from "../lib/markdown-links.ts";
 import type { NormalizedPlugin, TargetConfig } from "../model/component.ts";
 import { generateCompatibilityReport, renderCompatibilityMarkdown } from "../translate/compatibility.ts";
 import { verifyPermissionMatrix } from "../translate/permissions.ts";
@@ -15,11 +16,12 @@ import {
   type PluginValidators,
   type ValidationIssue,
 } from "../validate-plugins.ts";
+import { isInsideRoot } from "../validation/common.ts";
 import type { EmissionResult, HarnessAdapter, VerificationResult } from "./types.ts";
 
 export abstract class BaseHarnessAdapter implements HarnessAdapter {
   abstract readonly id: string;
-  readonly version = "0.1.0";
+  readonly version: string = "0.1.0";
   readonly capabilityRegistryVersion: string;
   protected readonly validators: PluginValidators;
   protected abstract readonly permissionsMdUrl: string;
@@ -132,7 +134,43 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
       errors.push("Missing manifest.json");
     }
 
+    this.verifyEmittedSkillLinks(outputDir, errors);
+
     return { ok: errors.length === 0, errors };
+  }
+
+  private verifyEmittedSkillLinks(outputDir: string, errors: string[]): void {
+    const resolvedOutput = path.resolve(outputDir);
+    for (const relSkillsRoot of ["skills", ".opencode/skills"]) {
+      const skillsRoot = path.join(resolvedOutput, relSkillsRoot);
+      if (!fs.existsSync(skillsRoot) || !fs.statSync(skillsRoot).isDirectory()) continue;
+
+      for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const skillDir = path.join(skillsRoot, entry.name);
+        const skillMdPath = path.join(skillDir, "SKILL.md");
+        if (!fs.existsSync(skillMdPath)) continue;
+
+        const content = fs.readFileSync(skillMdPath, "utf8");
+        for (const rawTarget of extractMarkdownLinkDestinations(content)) {
+          if (
+            rawTarget.length === 0 ||
+            rawTarget.startsWith("#") ||
+            /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawTarget)
+          ) {
+            continue;
+          }
+          const cleanTarget = (rawTarget.split("#")[0] ?? "").split("?")[0] ?? "";
+          if (!cleanTarget) continue;
+          const resolvedTarget = path.resolve(skillDir, cleanTarget);
+          if (!isInsideRoot(resolvedTarget, resolvedOutput)) {
+            errors.push(`Skill link escapes emitted output root (${entry.name}): ${rawTarget}`);
+          } else if (!fs.existsSync(resolvedTarget)) {
+            errors.push(`Broken relative link in emitted ${relSkillsRoot}/${entry.name}/SKILL.md: ${rawTarget}`);
+          }
+        }
+      }
+    }
   }
 
   protected customizePlan(_plan: TranslationPlan): void {

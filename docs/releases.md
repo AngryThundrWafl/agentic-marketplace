@@ -18,8 +18,8 @@ If any of those three is missing or stale, the artifact is not a release.
 
 ## 2. Commit vs. Exclude
 
-- **Commit:** `plugins/<plugin-name>/` (`agent-plugin/`, `canonical/`, `overrides/`, `meta.json`, `tests/`, docs), `build/` (including `build/adapters/`), `capabilities/` (including `evidence/`), `schemas/`, repo-level `tests/`, `docs/`, `pnpm-lock.yaml`, and small committed marketplace catalog inputs explicitly listed in this document with their regeneration command and freshness check.
-- **Never commit:** `dist/`, temporary staging directories, intermediate normalized JSON, local caches, `node_modules/`, or test runtime state.
+- **Commit:** `plugins/<plugin-name>/` (`agent-plugin/`, `canonical/`, `overrides/`, `meta.json`, `tests/`, docs), `build/` (including `build/adapters/`), `capabilities/` (including `evidence/`), `schemas/`, repo-level `tests/`, `docs/`, `pnpm-lock.yaml`, CI-verified generated `dist/<plugin>/<target>/` distribution outputs (never hand-edited), root marketplace catalogs (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`), and `marketplaces/catalog.json`.
+- **Never commit:** temporary staging directories, intermediate normalized JSON, local caches, `node_modules/`, or test runtime state.
 
 ---
 

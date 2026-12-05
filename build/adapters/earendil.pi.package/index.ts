@@ -42,8 +42,10 @@ export class PiPackageAdapter extends BaseHarnessAdapter {
     }
 
     const sourceManifest = this.readSourcePluginManifest(pluginDir);
+    const hasSharedRefs = fs.existsSync(path.join(outputDir, "references"));
     const publishFiles = [
       ...(piResources.skills ? ["skills"] : []),
+      ...(hasSharedRefs ? ["references"] : []),
       ...(piResources.extensions ? ["extensions"] : []),
       ...["README.md", "LICENSE", "CHANGELOG.md"].filter((docFile) => fs.existsSync(path.join(outputDir, docFile))),
     ];

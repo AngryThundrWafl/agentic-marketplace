@@ -1,0 +1,72 @@
+{
+  "plugin": {
+    "name": "dockhand-gitops",
+    "version": "1.0.5"
+  },
+  "target": "earendil.pi.package",
+  "packageFormat": "pi-package",
+  "adapterVersion": "0.1.0",
+  "capabilityRegistryVersion": "working-tree",
+  "provenance": {
+    "sourceCommit": "working-tree",
+    "buildId": "deterministic"
+  },
+  "emitted": [
+    {
+      "id": "dockhand-gitops:skill:dockhand-gitops",
+      "status": "exact",
+      "adapterVersion": "0.1.0"
+    },
+    {
+      "id": "dockhand-gitops:native-override:pi-mcp",
+      "status": "exact",
+      "adapterVersion": "0.1.0"
+    }
+  ],
+  "omitted": [
+    {
+      "id": "dockhand-gitops:native-override:antigravity-plugin",
+      "reason": "Unsupported on earendil.pi.package (optional component omitted)",
+      "optional": true
+    },
+    {
+      "id": "dockhand-gitops:native-override:antigravity-logo",
+      "reason": "Unsupported on earendil.pi.package (optional component omitted)",
+      "optional": true
+    },
+    {
+      "id": "dockhand-gitops:native-override:antigravity-mcp",
+      "reason": "Unsupported on earendil.pi.package (optional component omitted)",
+      "optional": true
+    },
+    {
+      "id": "dockhand-gitops:native-override:claude-mcp",
+      "reason": "Unsupported on earendil.pi.package (optional component omitted)",
+      "optional": true
+    },
+    {
+      "id": "dockhand-gitops:native-override:opencode-mcp",
+      "reason": "Unsupported on earendil.pi.package (optional component omitted)",
+      "optional": true
+    }
+  ],
+  "rewrittenFeatures": [],
+  "dependencies": [],
+  "nativeExtensions": [
+    {
+      "source": "overrides/earendil.pi.package/extensions/index.js",
+      "version": "1.0.5"
+    }
+  ],
+  "unsupportedFunctionality": [
+    "dockhand-gitops:native-override:antigravity-plugin: Unsupported on earendil.pi.package (optional component omitted)",
+    "dockhand-gitops:native-override:antigravity-logo: Unsupported on earendil.pi.package (optional component omitted)",
+    "dockhand-gitops:native-override:antigravity-mcp: Unsupported on earendil.pi.package (optional component omitted)",
+    "dockhand-gitops:native-override:claude-mcp: Unsupported on earendil.pi.package (optional component omitted)",
+    "dockhand-gitops:native-override:opencode-mcp: Unsupported on earendil.pi.package (optional component omitted)"
+  ],
+  "securityWarnings": [
+    "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)",
+    "Requires environment variables (DOCKHAND_MCP_URL, DOCKHAND_MCP_AUTH_TOKEN) for the bundled Pi MCP extension."
+  ]
+}
