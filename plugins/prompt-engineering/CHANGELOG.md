@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 (2026-12-05)
+- Relocated the single canonical Prompting Reference Pack into `agent-plugin/skills/prompt-creator/references/pack/` and updated `skill-creator/SKILL.md` links to `../prompt-creator/references/pack/...`, making `agent-plugin/` self-contained and valid as-is with zero build-time `SKILL.md` link rewriting.
+- Synthesized `.antigravity-plugin/plugin.json` from `agent-plugin/plugin.json` + `meta.json` `antigravity` metadata and moved `assets/logo.svg` to the plugin authoring root, eliminating `overrides/`.
+- Added `anysphere.cursor.ide` (`agent-plugins-1.0`) and `openai.codex.cli` (`agent-plugins-1.0`) targets sharing the single `portable` build.
+
 ## 1.9.1 (2026-12-05)
 - Added bundled Antigravity plugin icon (`overrides/google.antigravity.app/assets/logo.svg` + `"logo"` in `.antigravity-plugin/plugin.json`) and included `README.md` and `LICENSE` in the emitted `google.antigravity.app` package so `agy plugin validate --strict` passes with zero warnings.
 - Enabled `sharedDir: "references/pack"` in `meta.json` so built packages emit one shared `references/pack/` directory per target (`../../references/pack/` from each `SKILL.md`) instead of duplicating the 30-file pack across both skills.

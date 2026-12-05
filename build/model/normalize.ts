@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {
+  AntigravityMeta,
   ComponentProvenance,
   DependencyDeclaration,
   NormalizedComponent,
@@ -10,6 +11,7 @@ import type {
   TranslationStatus,
 } from "./component.ts";
 import { parseMarkdownFrontmatter } from "../lib/frontmatter.ts";
+import { loadEffectiveMcpConfig } from "../mcp/config.ts";
 import { validatePluginDir, type PluginValidators } from "../validate-plugins.ts";
 
 interface MetaJsonFile {
@@ -24,6 +26,7 @@ interface MetaJsonFile {
     translations: Record<string, TranslationStatus>;
   }>;
   secrets?: SecretDeclaration[];
+  antigravity?: AntigravityMeta;
 }
 
 function listFilesRecursive(dir: string, baseDir = dir): string[] {
@@ -48,12 +51,9 @@ function isMcpTransport(value: unknown): value is McpTransport {
 
 function readMcpServerTransports(pluginDir: string): Map<string, McpTransport> {
   const transports = new Map<string, McpTransport>();
-  const mcpJsonPath = path.join(pluginDir, "agent-plugin/mcp.json");
-  if (!fs.existsSync(mcpJsonPath)) return transports;
   try {
-    const parsed = JSON.parse(fs.readFileSync(mcpJsonPath, "utf8")) as {
-      mcpServers?: Record<string, { type?: unknown }>;
-    };
+    const parsed = loadEffectiveMcpConfig(pluginDir);
+    if (!parsed) return transports;
     for (const [serverName, entry] of Object.entries(parsed.mcpServers ?? {})) {
       if (entry && typeof entry === "object" && isMcpTransport(entry.type)) {
         transports.set(serverName, entry.type);
@@ -180,6 +180,7 @@ export function normalizePlugin(
     developmentOnly: metaJson.developmentOnly ?? false,
     targets: metaJson.targets,
     secrets: metaJson.secrets ?? [],
+    ...(metaJson.antigravity ? { antigravity: metaJson.antigravity } : {}),
     components,
   };
 }

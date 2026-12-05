@@ -63,13 +63,16 @@ jobs:
       - name: Run release gate
         run: pnpm release-gate
 
+      - name: Build full release bundles (with SBOM/checksums/provenance)
+        run: pnpm build:release-bundle
+
       - name: Verify synchronized versions for all plugins
         run: node --experimental-strip-types build/release/verify-version-sync.ts --all
 
       - name: Package release archives & verify SBOM/checksums
         run: |
           mkdir -p release-assets
-          for plugin_dir in dist/*; do
+          for plugin_dir in dist/* out-npm/*; do
             [ -d "$plugin_dir" ] || continue
             plugin="$(basename "$plugin_dir")"
             for target_dir in "${plugin_dir}"/*; do

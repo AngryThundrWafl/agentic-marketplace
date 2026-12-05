@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { materializeSharedReferences } from "../../emit/shared-references.ts";
+import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
+import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { BaseHarnessAdapter } from "../base.ts";
 
@@ -9,10 +11,15 @@ export class CopilotCliAdapter extends BaseHarnessAdapter {
   protected override readonly permissionsMdUrl = import.meta.url;
   protected override readonly containmentLabel = "dist output";
 
-  protected override emitTargetFiles(_plan: TranslationPlan, pluginDir: string, outputDir: string): void {
+  protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     const portableSrc = path.join(pluginDir, "agent-plugin");
     fs.cpSync(portableSrc, outputDir, { recursive: true });
     materializeSharedReferences(pluginDir, path.join(outputDir, "skills"));
+
+    const mcpConfig = loadEffectiveMcpConfig(pluginDir);
+    if (mcpConfig) {
+      emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
+    }
   }
 
   protected override verifyTargetFiles(outputDir: string, errors: string[]): void {

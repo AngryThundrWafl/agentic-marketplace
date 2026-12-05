@@ -14,6 +14,8 @@
     "test:integration": "vitest run tests/integration/",
     "validate:plugins": "node --experimental-strip-types build/validate-plugins.ts",
     "build": "node --experimental-strip-types build/cli.ts",
+    "build:release-bundle": "node --experimental-strip-types build/cli.ts --release-bundle",
+    "check:evidence": "node --experimental-strip-types build/capabilities/check-evidence.ts",
     "publish:npm": "node --experimental-strip-types build/publish.ts",
     "verify:version-sync": "node --experimental-strip-types build/release/verify-version-sync.ts",
     "check:hash-bumps": "node --experimental-strip-types build/release/check-hash-bumps.ts",

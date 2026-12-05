@@ -1,12 +1,13 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generatedFrom": "compatibility.json",
   "entries": [
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
+      "channelPath": "dist/dockhand-gitops/claude",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -14,38 +15,44 @@
           "status": "exact"
         },
         {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "status": "exact"
+          "id": "dockhand-gitops:mcp-server:dockhand",
+          "status": "partial"
         }
       ],
-      "omitted": [
-        {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-logo",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
-          "optional": true
-        }
+      "omitted": [],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)",
+        "Claude Code MCP servers and hooks execute outside the sandbox."
       ]
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.5",
+      "version": "1.1.0",
+      "target": "anysphere.cursor.ide",
+      "packageFormat": "cursor-native",
+      "channelPath": "dist/dockhand-gitops/cursor",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "dockhand-gitops:skill:dockhand-gitops",
+          "status": "exact"
+        },
+        {
+          "id": "dockhand-gitops:mcp-server:dockhand",
+          "status": "partial"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)"
+      ]
+    },
+    {
+      "plugin": "dockhand-gitops",
+      "version": "1.1.0",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
+      "channelPath": "out-npm/dockhand-gitops/earendil.pi.package",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -53,38 +60,22 @@
           "status": "exact"
         },
         {
-          "id": "dockhand-gitops:native-override:pi-mcp",
+          "id": "dockhand-gitops:mcp-server:dockhand",
           "status": "exact"
         }
       ],
-      "omitted": [
-        {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-logo",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        }
+      "omitted": [],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)",
+        "Requires environment variables (DOCKHAND_MCP_URL, DOCKHAND_MCP_AUTH_TOKEN) for the bundled Pi MCP extension."
       ]
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/dockhand-gitops/portable",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -94,36 +85,20 @@
       ],
       "omitted": [
         {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-logo",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
+          "id": "dockhand-gitops:mcp-server:dockhand",
           "optional": true
         }
+      ],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)"
       ]
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
+      "channelPath": "dist/dockhand-gitops/antigravity",
       "adapterVersion": "0.2.0",
       "emitted": [
         {
@@ -131,38 +106,44 @@
           "status": "exact"
         },
         {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
+          "id": "dockhand-gitops:mcp-server:dockhand",
           "status": "exact"
-        },
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)"
+      ]
+    },
+    {
+      "plugin": "dockhand-gitops",
+      "version": "1.1.0",
+      "target": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/dockhand-gitops/portable",
+      "adapterVersion": "0.1.0",
+      "emitted": [
         {
-          "id": "dockhand-gitops:native-override:antigravity-logo",
-          "status": "exact"
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
+          "id": "dockhand-gitops:skill:dockhand-gitops",
           "status": "exact"
         }
       ],
       "omitted": [
         {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
+          "id": "dockhand-gitops:mcp-server:dockhand",
           "optional": true
         }
+      ],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)"
       ]
     },
     {
       "plugin": "dockhand-gitops",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
+      "channelPath": "out-npm/dockhand-gitops/opencode.opencode.cli",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -170,38 +151,21 @@
           "status": "exact"
         },
         {
-          "id": "dockhand-gitops:native-override:opencode-mcp",
-          "status": "exact"
+          "id": "dockhand-gitops:mcp-server:dockhand",
+          "status": "partial"
         }
       ],
-      "omitted": [
-        {
-          "id": "dockhand-gitops:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-logo",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:antigravity-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:claude-mcp",
-          "optional": true
-        },
-        {
-          "id": "dockhand-gitops:native-override:pi-mcp",
-          "optional": true
-        }
+      "omitted": [],
+      "securityWarnings": [
+        "Plugin requires external secrets/config: DOCKHAND_MCP_URL (env), DOCKHAND_MCP_AUTH_TOKEN (env)"
       ]
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.1",
+      "version": "1.10.0",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
+      "channelPath": "dist/prompt-engineering/claude",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -213,22 +177,35 @@
           "status": "exact"
         }
       ],
-      "omitted": [
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "prompt-engineering:native-override:antigravity-logo",
-          "optional": true
-        }
-      ]
+      "omitted": [],
+      "securityWarnings": []
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.1",
+      "version": "1.10.0",
+      "target": "anysphere.cursor.ide",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/prompt-engineering/portable",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "prompt-engineering:skill:prompt-creator",
+          "status": "exact"
+        },
+        {
+          "id": "prompt-engineering:skill:skill-creator",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "prompt-engineering",
+      "version": "1.10.0",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
+      "channelPath": "out-npm/prompt-engineering/earendil.pi.package",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -240,22 +217,15 @@
           "status": "exact"
         }
       ],
-      "omitted": [
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "prompt-engineering:native-override:antigravity-logo",
-          "optional": true
-        }
-      ]
+      "omitted": [],
+      "securityWarnings": []
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.1",
+      "version": "1.10.0",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/prompt-engineering/portable",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -267,22 +237,15 @@
           "status": "exact"
         }
       ],
-      "omitted": [
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
-        },
-        {
-          "id": "prompt-engineering:native-override:antigravity-logo",
-          "optional": true
-        }
-      ]
+      "omitted": [],
+      "securityWarnings": []
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.1",
+      "version": "1.10.0",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
+      "channelPath": "dist/prompt-engineering/antigravity",
       "adapterVersion": "0.2.0",
       "emitted": [
         {
@@ -292,23 +255,17 @@
         {
           "id": "prompt-engineering:skill:skill-creator",
           "status": "exact"
-        },
-        {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "status": "exact"
-        },
-        {
-          "id": "prompt-engineering:native-override:antigravity-logo",
-          "status": "exact"
         }
       ],
-      "omitted": []
+      "omitted": [],
+      "securityWarnings": []
     },
     {
       "plugin": "prompt-engineering",
-      "version": "1.9.1",
-      "target": "opencode.opencode.cli",
-      "packageFormat": "opencode-native",
+      "version": "1.10.0",
+      "target": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/prompt-engineering/portable",
       "adapterVersion": "0.1.0",
       "emitted": [
         {
@@ -320,16 +277,28 @@
           "status": "exact"
         }
       ],
-      "omitted": [
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "prompt-engineering",
+      "version": "1.10.0",
+      "target": "opencode.opencode.cli",
+      "packageFormat": "opencode-native",
+      "channelPath": "out-npm/prompt-engineering/opencode.opencode.cli",
+      "adapterVersion": "0.1.0",
+      "emitted": [
         {
-          "id": "prompt-engineering:native-override:antigravity-plugin",
-          "optional": true
+          "id": "prompt-engineering:skill:prompt-creator",
+          "status": "exact"
         },
         {
-          "id": "prompt-engineering:native-override:antigravity-logo",
-          "optional": true
+          "id": "prompt-engineering:skill:skill-creator",
+          "status": "exact"
         }
-      ]
+      ],
+      "omitted": [],
+      "securityWarnings": []
     }
   ]
 }

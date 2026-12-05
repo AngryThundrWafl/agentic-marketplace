@@ -38,12 +38,17 @@ describe("earendil.pi.package adapter", () => {
       expect(pkg.keywords).toContain("pi-package");
       expect(pkg.pi.skills).toEqual(["./skills"]);
       if (pluginName === "prompt-engineering") {
-        expect(pkg.files).toContain("references");
-        expect(fs.existsSync(path.join(out1, "references/pack/gemini/core.md"))).toBe(true);
+        expect(pkg.files).toContain("skills");
+        expect(fs.existsSync(path.join(out1, "skills/prompt-creator/references/pack/gemini/core.md"))).toBe(true);
       }
       if (pluginName === "dockhand-gitops") {
         expect(pkg.pi.extensions).toEqual(["./extensions"]);
         expect(fs.existsSync(path.join(out1, "extensions/index.js"))).toBe(true);
+        const piServers = JSON.parse(
+          fs.readFileSync(path.join(out1, "extensions/mcp-servers.json"), "utf8"),
+        ) as { mcpServers: { dockhand: { enabledTools: string[]; timeoutSeconds: number } } };
+        expect(piServers.mcpServers.dockhand.enabledTools).toHaveLength(38);
+        expect(piServers.mcpServers.dockhand.timeoutSeconds).toBe(60);
       }
     }
   });

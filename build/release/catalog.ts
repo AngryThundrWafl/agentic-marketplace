@@ -6,6 +6,8 @@ export interface CatalogEntryInput {
   report: CompatibilityReport;
   description: string;
   developmentOnly: boolean;
+  hasSecrets?: boolean;
+  category?: string;
   sourcePath: string;
   repoSourcePath?: string;
   releaseRef?: string;
@@ -37,51 +39,69 @@ export function loadExistingReleaseRefs(marketplacesDir: string): Record<string,
   }
 }
 
-function writeMarketplaceFile(
-  filePath: string,
-  description: string,
-  plugins: Array<Record<string, unknown>>,
-): void {
-  const envelope = {
-    name: "agentic-marketplace",
-    owner: { name: "Agentic Marketplace Maintainers" },
-    description,
-    plugins,
-  };
+function writeJsonFile(filePath: string, data: Record<string, unknown>): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${JSON.stringify(envelope, null, 2)}\n`);
+  fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-function buildMarketplacePlugins(
+function buildStandardPlugins(
   entries: CatalogEntryInput[],
   targetId: string,
   options: MarketplaceOptions,
+  mode: "copilot" | "claude" | "cursor",
 ): Array<Record<string, unknown>> {
   return entries
     .filter((e) => e.report.target === targetId)
     .map((e) => {
       const ref = e.releaseRef ?? options.releaseRefs?.[e.report.plugin.name];
-      const source =
-        ref && options.repository
-          ? {
-              source: "github",
-              repo: options.repository,
-              ref,
-              path: (e.repoSourcePath ?? e.sourcePath).replace(/^\.\//, ""),
-            }
-          : e.sourcePath;
+      const repoRelPath = (e.repoSourcePath ?? e.sourcePath).replace(/^\.\//, "");
+
+      let source: unknown = e.sourcePath;
+      if (mode !== "cursor" && ref && options.repository) {
+        if (mode === "claude") {
+          source = {
+            source: "git-subdir",
+            url: `https://github.com/${options.repository}.git`,
+            path: repoRelPath,
+            ref,
+          };
+        } else {
+          source = {
+            source: "github",
+            repo: options.repository,
+            ref,
+            path: repoRelPath,
+          };
+        }
+      }
 
       return {
         name: e.report.plugin.name,
         source,
         version: e.report.plugin.version,
         description: e.description,
-        ...(ref ? { releaseRef: ref } : {}),
-        compatibility: {
-          emittedCount: e.report.emitted.length,
-          omittedCount: e.report.omitted.length,
-          securityWarnings: e.report.securityWarnings,
+      };
+    });
+}
+
+function buildCodexPlugins(entries: CatalogEntryInput[]): Array<Record<string, unknown>> {
+  return entries
+    .filter((e) => e.report.target === "openai.codex.cli")
+    .map((e) => {
+      const needsAuth = Boolean(e.hasSecrets) || e.report.securityWarnings.length > 0;
+      return {
+        name: e.report.plugin.name,
+        version: e.report.plugin.version,
+        description: e.description,
+        source: {
+          source: "local",
+          path: e.sourcePath,
         },
+        policy: {
+          installation: "AVAILABLE",
+          authentication: needsAuth ? "ON_INSTALL" : "ON_FIRST_USE",
+        },
+        category: e.category ?? "Developer Tools",
       };
     });
 }
@@ -108,32 +128,44 @@ export function generateMarketplaces(
 
   const catalogRootDir = options.catalogRootDir ?? marketplacesDir;
 
-  const claudePlugins = buildMarketplacePlugins(eligible, "anthropic.claude-code.cli", effectiveOptions);
-  writeMarketplaceFile(
-    path.join(catalogRootDir, ".claude-plugin/marketplace.json"),
-    "Generated Claude Code marketplace catalog derived from compatibility.json.",
-    claudePlugins,
-  );
+  // 1. Claude Code (.claude-plugin/marketplace.json)
+  writeJsonFile(path.join(catalogRootDir, ".claude-plugin/marketplace.json"), {
+    name: "agentic-marketplace",
+    owner: { name: "Agentic Marketplace Maintainers" },
+    description: "Claude Code marketplace catalog derived from compatibility reports.",
+    plugins: buildStandardPlugins(eligible, "anthropic.claude-code.cli", effectiveOptions, "claude"),
+  });
 
-  const portablePlugins = buildMarketplacePlugins(eligible, "github.copilot.cli", effectiveOptions);
-  writeMarketplaceFile(
-    path.join(catalogRootDir, ".github/plugin/marketplace.json"),
-    "Generated GitHub Copilot CLI marketplace catalog derived from compatibility.json.",
-    portablePlugins,
-  );
-  writeMarketplaceFile(
-    path.join(catalogRootDir, ".cursor-plugin/marketplace.json"),
-    "Generated Cursor marketplace catalog derived from compatibility.json.",
-    portablePlugins,
-  );
-  writeMarketplaceFile(
-    path.join(catalogRootDir, ".agents/plugins/marketplace.json"),
-    "Generated portable .agents/plugins marketplace catalog derived from compatibility.json.",
-    portablePlugins,
-  );
+  // 2. GitHub Copilot CLI & VS Code (.github/plugin/marketplace.json)
+  writeJsonFile(path.join(catalogRootDir, ".github/plugin/marketplace.json"), {
+    name: "agentic-marketplace",
+    owner: { name: "Agentic Marketplace Maintainers" },
+    description: "GitHub Copilot & VS Code Agent Plugins marketplace catalog.",
+    plugins: buildStandardPlugins(eligible, "github.copilot.cli", effectiveOptions, "copilot"),
+  });
 
+  // 3. Cursor (.cursor-plugin/marketplace.json — strictly in-repo relative paths)
+  writeJsonFile(path.join(catalogRootDir, ".cursor-plugin/marketplace.json"), {
+    name: "agentic-marketplace",
+    owner: { name: "Agentic Marketplace Maintainers" },
+    metadata: {
+      description: "Cursor plugin marketplace catalog (in-repo relative paths).",
+    },
+    plugins: buildStandardPlugins(eligible, "anysphere.cursor.ide", effectiveOptions, "cursor"),
+  });
+
+  // 4. OpenAI Codex / ChatGPT (.agents/plugins/marketplace.json)
+  writeJsonFile(path.join(catalogRootDir, ".agents/plugins/marketplace.json"), {
+    name: "agentic-marketplace",
+    interface: {
+      displayName: "Agentic Marketplace",
+    },
+    plugins: buildCodexPlugins(eligible),
+  });
+
+  // 5. Unified repository compatibility & release index (marketplaces/catalog.json)
   const unifiedCatalog = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedFrom: "compatibility.json",
     entries: eligible.map((e) => {
       const ref = e.releaseRef ?? effectiveOptions.releaseRefs?.[e.report.plugin.name];
@@ -143,9 +175,11 @@ export function generateMarketplaces(
         ...(ref ? { releaseRef: ref } : {}),
         target: e.report.target,
         packageFormat: e.report.packageFormat,
+        channelPath: e.repoSourcePath ?? e.sourcePath,
         adapterVersion: e.report.adapterVersion,
         emitted: e.report.emitted.map((c) => ({ id: c.id, status: c.status })),
         omitted: e.report.omitted.map((c) => ({ id: c.id, optional: c.optional })),
+        securityWarnings: e.report.securityWarnings,
       };
     }),
   };

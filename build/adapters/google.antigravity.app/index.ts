@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
 import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { BaseHarnessAdapter } from "../base.ts";
@@ -14,9 +14,35 @@ export class AntigravityAppAdapter extends BaseHarnessAdapter {
   protected override emitTargetFiles(plan: TranslationPlan, pluginDir: string, outputDir: string): void {
     this.copyDocs(pluginDir, outputDir, ["README.md", "LICENSE"]);
     this.copySkillsAndReferences(pluginDir, outputDir, "skills");
+
+    const assetsSrc = path.join(pluginDir, "assets");
+    if (fs.existsSync(assetsSrc) && fs.statSync(assetsSrc).isDirectory()) {
+      fs.cpSync(assetsSrc, path.join(outputDir, "assets"), { recursive: true });
+    }
+
     this.copyOverrides(pluginDir, outputDir);
 
-    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    const agManifestPath = path.join(outputDir, ".antigravity-plugin/plugin.json");
+    if (!fs.existsSync(agManifestPath)) {
+      const sourceManifest = this.readSourcePluginManifest(pluginDir);
+      const agMeta = plan.plugin.antigravity;
+      const agManifest = {
+        $schema: "https://antigravity.google/schemas/v1/plugin.json",
+        name: sourceManifest.name,
+        ...(agMeta?.displayName ? { displayName: agMeta.displayName } : {}),
+        ...(sourceManifest.version ? { version: sourceManifest.version } : {}),
+        ...(sourceManifest.description ? { description: sourceManifest.description } : {}),
+        ...(agMeta?.logo ? { logo: agMeta.logo } : {}),
+        ...(sourceManifest.author ? { author: sourceManifest.author } : {}),
+        ...(sourceManifest.license ? { license: sourceManifest.license } : {}),
+        ...(sourceManifest.keywords ? { keywords: sourceManifest.keywords } : {}),
+        ...(agMeta?.suggestedPrompts?.length ? { suggestedPrompts: agMeta.suggestedPrompts } : {}),
+      };
+      fs.mkdirSync(path.dirname(agManifestPath), { recursive: true });
+      fs.writeFileSync(agManifestPath, `${JSON.stringify(agManifest, null, 2)}\n`);
+    }
+
+    const mcpConfig = loadEffectiveMcpConfig(pluginDir);
     if (mcpConfig) {
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }

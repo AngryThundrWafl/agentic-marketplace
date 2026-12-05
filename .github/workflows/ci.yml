@@ -21,6 +21,7 @@ jobs:
         with:
           install-harness-clis: "true"
       - run: pnpm release-gate
+      - run: pnpm check:evidence
       - name: Verify committed dist/ and marketplace catalogs are up to date
         run: |
           git diff --exit-code dist/ marketplaces/ .github/plugin/ .claude-plugin/ .cursor-plugin/ .agents/

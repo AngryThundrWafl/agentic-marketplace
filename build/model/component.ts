@@ -103,6 +103,12 @@ export interface SecretDeclaration {
   server?: string;
 }
 
+export interface AntigravityMeta {
+  displayName?: string;
+  logo?: string;
+  suggestedPrompts?: string[];
+}
+
 export interface NormalizedPlugin {
   name: string;
   version: string;
@@ -111,5 +117,6 @@ export interface NormalizedPlugin {
   developmentOnly: boolean;
   targets: TargetConfig[];
   secrets: SecretDeclaration[];
+  antigravity?: AntigravityMeta;
   components: NormalizedComponent[];
 }

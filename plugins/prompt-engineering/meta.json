@@ -7,6 +7,14 @@
       "packageFormat": "agent-plugins-1.0"
     },
     {
+      "id": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
+      "id": "anysphere.cursor.ide",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
       "id": "anthropic.claude-code.cli",
       "packageFormat": "claude-native"
     },
@@ -30,6 +38,8 @@
       "optional": false,
       "translations": {
         "github.copilot.cli": "exact",
+        "openai.codex.cli": "exact",
+        "anysphere.cursor.ide": "exact",
         "anthropic.claude-code.cli": "exact",
         "google.antigravity.app": "exact",
         "opencode.opencode.cli": "exact",
@@ -42,47 +52,24 @@
       "optional": false,
       "translations": {
         "github.copilot.cli": "exact",
+        "openai.codex.cli": "exact",
+        "anysphere.cursor.ide": "exact",
         "anthropic.claude-code.cli": "exact",
         "google.antigravity.app": "exact",
         "opencode.opencode.cli": "exact",
         "earendil.pi.package": "exact"
       }
-    },
-    {
-      "id": "prompt-engineering:native-override:antigravity-plugin",
-      "source": "overrides/google.antigravity.app/.antigravity-plugin/plugin.json",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "exact",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
-    },
-    {
-      "id": "prompt-engineering:native-override:antigravity-logo",
-      "source": "overrides/google.antigravity.app/assets/logo.svg",
-      "optional": true,
-      "translations": {
-        "github.copilot.cli": "unsupported",
-        "anthropic.claude-code.cli": "unsupported",
-        "google.antigravity.app": "exact",
-        "opencode.opencode.cli": "unsupported",
-        "earendil.pi.package": "unsupported"
-      }
     }
   ],
   "secrets": [],
-  "reviewedAlternatives": [],
-  "sharedReferences": [
-    {
-      "source": "references",
-      "targets": [
-        "skills/prompt-creator/references/pack",
-        "skills/skill-creator/references/pack"
-      ],
-      "sharedDir": "references/pack"
-    }
-  ]
+  "antigravity": {
+    "displayName": "Prompt Engineering",
+    "logo": "assets/logo.svg",
+    "suggestedPrompts": [
+      "Create a tested, versioned prompt for Claude, OpenAI GPT-6, or Gemini using prompt-creator",
+      "Scaffold or audit a portable Agent Skill using skill-creator",
+      "Compare Claude, OpenAI GPT-6, Gemini, and open-weight prompting techniques from the reference pack"
+    ]
+  },
+  "reviewedAlternatives": []
 }

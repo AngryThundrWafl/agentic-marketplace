@@ -19,6 +19,22 @@ export interface VerificationResult {
   errors: string[];
 }
 
+export interface EmitOptions {
+  /**
+   * When false, emits only runtime plugin files without manifest.json / compatibility.json / COMPATIBILITY.md.
+   * Defaults to true for adapter tests and CI releases.
+   */
+  emitReleaseMetadata?: boolean;
+}
+
+export interface VerifyOptions {
+  /**
+   * When false, skips checking for compatibility.json / COMPATIBILITY.md / manifest.json.
+   * Defaults to true.
+   */
+  requireReleaseMetadata?: boolean;
+}
+
 export interface HarnessAdapter {
   readonly id: string;
   readonly version: string;
@@ -37,9 +53,10 @@ export interface HarnessAdapter {
     plan: TranslationPlan,
     pluginDir: string,
     outputDir: string,
+    options?: EmitOptions,
   ): Promise<EmissionResult>;
 
-  verify(outputDir: string): Promise<VerificationResult>;
+  verify(outputDir: string, options?: VerifyOptions): Promise<VerificationResult>;
 
   dryRun(plan: TranslationPlan): Promise<TranslationPlan>;
 }

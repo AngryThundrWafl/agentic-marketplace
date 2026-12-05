@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildNpmPackageJson, resolveNpmScope } from "../../emit/npm-package.ts";
-import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
 import { copyPiMcpRuntime, emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
 import { BaseHarnessAdapter } from "../base.ts";
@@ -30,7 +30,7 @@ export class PiPackageAdapter extends BaseHarnessAdapter {
 
     this.copyOverrides(pluginDir, outputDir);
 
-    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    const mcpConfig = loadEffectiveMcpConfig(pluginDir);
     if (mcpConfig) {
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     } else if (fs.existsSync(path.join(outputDir, "extensions"))) {

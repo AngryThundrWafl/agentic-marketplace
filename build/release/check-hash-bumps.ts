@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,35 @@ export interface HashBumpViolation {
   changedOutputs: string[];
 }
 
+function hashDirectoryFiles(dir: string, baseDir = dir): Record<string, string> {
+  const outputs: Record<string, string> = {};
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      Object.assign(outputs, hashDirectoryFiles(full, baseDir));
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, "/");
+      outputs[rel] = crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex");
+    }
+  }
+  return outputs;
+}
+
+function readChannelVersion(dir: string): string {
+  for (const rel of ["plugin.json", ".claude-plugin/plugin.json", ".cursor-plugin/plugin.json", ".antigravity-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"]) {
+    const full = path.join(dir, rel);
+    if (fs.existsSync(full)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(full, "utf8")) as { version?: string };
+        if (typeof parsed.version === "string" && parsed.version.length > 0) return parsed.version;
+      } catch {
+        // continue
+      }
+    }
+  }
+  return "0.0.0";
+}
+
 function collectManifests(rootDir: string): Map<string, ContentHashManifest> {
   const result = new Map<string, ContentHashManifest>();
   if (!fs.existsSync(rootDir)) return result;
@@ -22,16 +52,28 @@ function collectManifests(rootDir: string): Map<string, ContentHashManifest> {
     const pluginDir = path.join(rootDir, pluginEntry.name);
     for (const targetEntry of fs.readdirSync(pluginDir, { withFileTypes: true })) {
       if (!targetEntry.isDirectory()) continue;
-      const manifestPath = path.join(pluginDir, targetEntry.name, "manifest.json");
-      if (!fs.existsSync(manifestPath)) continue;
-      let manifest: ContentHashManifest;
-      try {
-        manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ContentHashManifest;
-      } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new Error(`Malformed manifest JSON at ${manifestPath}: ${reason}`);
+      const targetDir = path.join(pluginDir, targetEntry.name);
+      const manifestPath = path.join(targetDir, "manifest.json");
+      if (fs.existsSync(manifestPath)) {
+        let manifest: ContentHashManifest;
+        try {
+          manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ContentHashManifest;
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          throw new Error(`Malformed manifest JSON at ${manifestPath}: ${reason}`);
+        }
+        result.set(`${manifest.plugin}/${manifest.target}`, manifest);
+      } else {
+        result.set(`${pluginEntry.name}/${targetEntry.name}`, {
+          plugin: pluginEntry.name,
+          version: readChannelVersion(targetDir),
+          target: targetEntry.name,
+          adapterVersion: "working-tree",
+          capabilityRegistryVersion: "working-tree",
+          inputs: {},
+          outputs: hashDirectoryFiles(targetDir),
+        });
       }
-      result.set(`${manifest.plugin}/${manifest.target}`, manifest);
     }
   }
   return result;

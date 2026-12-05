@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-marketplace.local/schemas/internal/mcp-spec.schema.json",
+  "title": "Single-Source Declarative MCP Specification (mcp.spec.json)",
+  "description": "Repo-internal single-source MCP definition compiled into target-native MCP configurations across all supported harnesses.",
+  "type": "object",
+  "required": ["mcpServers"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "mcpServers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/server"
+      }
+    }
+  },
+  "$defs": {
+    "variable": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "server": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "command"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "stdio" },
+            "command": { "type": "string", "minLength": 1 },
+            "args": { "type": "array", "items": { "type": "string" } },
+            "env": {
+              "type": "object",
+              "propertyNames": { "not": { "enum": ["PLUGIN_ROOT", "PLUGIN_DATA"] } },
+              "additionalProperties": { "type": "string" }
+            },
+            "cwd": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "timeoutSeconds": { "type": "integer", "minimum": 1 },
+            "enabledTools": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "disabledTools": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "exposure": { "type": "string", "enum": ["direct", "lazy"] },
+            "variables": { "type": "array", "items": { "$ref": "#/$defs/variable" } }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["streamable-http", "sse"] },
+            "url": { "type": "string", "minLength": 1 },
+            "headers": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "description": { "type": "string" },
+            "timeoutSeconds": { "type": "integer", "minimum": 1 },
+            "enabledTools": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "disabledTools": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "exposure": { "type": "string", "enum": ["direct", "lazy"] },
+            "variables": { "type": "array", "items": { "$ref": "#/$defs/variable" } }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -29,6 +29,16 @@ harnesses:
       - agent-plugins-1.0
       - codex-native
 
+  - id: anysphere.cursor.ide
+    vendor: Anysphere
+    product: Cursor
+    surface: ide
+    reverseDomainNamespace: null
+    documentationUrl: https://cursor.com/docs/reference/plugins
+    packageFormats:
+      - agent-plugins-1.0
+      - cursor-native
+
   - id: google.antigravity.app
     vendor: Google
     product: Antigravity

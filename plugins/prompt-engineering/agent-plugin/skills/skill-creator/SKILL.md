@@ -2,7 +2,7 @@
 name: skill-creator
 description: Creates, refactors, and audits portable Agent Skills (SKILL.md, frontmatter, references, scripts) against the agentskills.io spec and Anthropic authoring best practices. Use when writing a new skill, restructuring an existing one, reviewing a skill or plugin for compliance, or fixing skill triggering.
 metadata:
-  version: "1.9.1"
+  version: "1.10.0"
 ---
 
 # Skill Creator
@@ -19,36 +19,36 @@ Load only the resources needed for the active task so startup and runtime contex
 
 | Family | Target / Topic | Leaf Reference File |
 | --- | --- | --- |
-| **Claude** | Claude core principles (clarity, XML, few-shot, long context) | [references/pack/claude/core.md](references/pack/claude/core.md) |
-| **Claude** | Condensed Claude prompt skeletons | [references/pack/claude/templates.md](references/pack/claude/templates.md) |
-| **Claude** | Claude Fable 5.2 / Mythos 5.2 overrides | [references/pack/claude/fable-5-2.md](references/pack/claude/fable-5-2.md) |
-| **Claude** | Claude Opus 5.5 overrides | [references/pack/claude/opus-5-5.md](references/pack/claude/opus-5-5.md) |
-| **Claude** | Claude Sonnet 5.5 overrides | [references/pack/claude/sonnet-5-5.md](references/pack/claude/sonnet-5-5.md) |
-| **Claude** | Claude Haiku 5.5 overrides | [references/pack/claude/haiku-5-5.md](references/pack/claude/haiku-5-5.md) |
-| **Claude** | Legacy Claude (Fable 5.1/5, Opus 5/4.8, Sonnet 5) | [references/pack/claude/legacy.md](references/pack/claude/legacy.md) |
-| **OpenAI** | OpenAI GPT-6 core (Responses API, caching, effort, verbosity) | [references/pack/openai/core.md](references/pack/openai/core.md) |
-| **OpenAI** | OpenAI `gpt-6.2-astra` | [references/pack/openai/gpt-6-2-astra.md](references/pack/openai/gpt-6-2-astra.md) |
-| **OpenAI** | OpenAI `gpt-6.2-sol` / `gpt-6.1-sol` | [references/pack/openai/gpt-6-2-sol.md](references/pack/openai/gpt-6-2-sol.md) |
-| **OpenAI** | OpenAI `gpt-6.1-terra` | [references/pack/openai/gpt-6-1-terra.md](references/pack/openai/gpt-6-1-terra.md) |
-| **OpenAI** | OpenAI `gpt-6-luna` | [references/pack/openai/gpt-6-luna.md](references/pack/openai/gpt-6-luna.md) |
-| **Gemini** | Google Gemini 4 core (1M context, `thinking_level`, `thought_signature`) | [references/pack/gemini/core.md](references/pack/gemini/core.md) |
-| **Gemini** | Google Gemini 4 Carbon (`gemini-4-carbon`) | [references/pack/gemini/gemini-4-carbon.md](references/pack/gemini/gemini-4-carbon.md) |
-| **Gemini** | Google Gemini 4 Neon (`gemini-4-neon`) | [references/pack/gemini/gemini-4-neon.md](references/pack/gemini/gemini-4-neon.md) |
-| **Gemini** | Google Gemini 4 Hydrogen (`gemini-4-hydrogen`) | [references/pack/gemini/gemini-4-hydrogen.md](references/pack/gemini/gemini-4-hydrogen.md) |
-| **Gemini** | Google Gemini 4 Argon (`gemini-4-argon`) | [references/pack/gemini/gemini-4-argon.md](references/pack/gemini/gemini-4-argon.md) |
-| **Gemini** | Google Gemini 3.8 Flash (`gemini-3.8-flash`) | [references/pack/gemini/gemini-3-8-flash.md](references/pack/gemini/gemini-3-8-flash.md) |
-| **Open-Weight** | DeepSeek-R1 & DeepSeek-R1-0528 | [references/pack/open-weight/deepseek-r1.md](references/pack/open-weight/deepseek-r1.md) |
-| **Open-Weight** | Qwen3 & Qwen3.5 (`235B-A22B`, `32B`, `2507`, `3.5`) | [references/pack/open-weight/qwen3.md](references/pack/open-weight/qwen3.md) |
-| **Open-Weight** | OpenAI `gpt-oss` (`120b`, `20b`) & Harmony | [references/pack/open-weight/gpt-oss.md](references/pack/open-weight/gpt-oss.md) |
-| **Open-Weight** | Meta Llama 3.3 & Llama 4 (`Scout`, `Maverick`) | [references/pack/open-weight/llama.md](references/pack/open-weight/llama.md) |
-| **Open-Weight** | Thinking Machines Inkling 2 Mini (`Inkling-2-Mini`, `oQ4e-mtp`) | [references/pack/open-weight/inkling.md](references/pack/open-weight/inkling.md) |
-| **Shared** | Cross-family overlap & porting rules | [references/pack/shared/overlap-and-porting.md](references/pack/shared/overlap-and-porting.md) |
-| **Shared** | Side-by-side cross-model delta matrix | [references/pack/shared/model-delta-matrix.md](references/pack/shared/model-delta-matrix.md) |
-| **Shared** | Output formatting, prefill migration, JSON structured outputs | [references/pack/shared/output-and-formatting.md](references/pack/shared/output-and-formatting.md) |
-| **Shared** | Adaptive thinking, `output_config.effort`, caching | [references/pack/shared/thinking-and-effort.md](references/pack/shared/thinking-and-effort.md) |
-| **Shared** | Tool steering, parallelism, subagents, coding guardrails | [references/pack/shared/tools-and-agents.md](references/pack/shared/tools-and-agents.md) |
-| **Shared** | Hallucinations, consistency, injection, refusals & safety filters | [references/pack/shared/guardrails.md](references/pack/shared/guardrails.md) |
-| **Shared** | Success criteria, pairwise A/B, trace grading, latency tuning | [references/pack/shared/evals-and-latency.md](references/pack/shared/evals-and-latency.md) |
+| **Claude** | Claude core principles (clarity, XML, few-shot, long context) | [../prompt-creator/references/pack/claude/core.md](../prompt-creator/references/pack/claude/core.md) |
+| **Claude** | Condensed Claude prompt skeletons | [../prompt-creator/references/pack/claude/templates.md](../prompt-creator/references/pack/claude/templates.md) |
+| **Claude** | Claude Fable 5.2 / Mythos 5.2 overrides | [../prompt-creator/references/pack/claude/fable-5-2.md](../prompt-creator/references/pack/claude/fable-5-2.md) |
+| **Claude** | Claude Opus 5.5 overrides | [../prompt-creator/references/pack/claude/opus-5-5.md](../prompt-creator/references/pack/claude/opus-5-5.md) |
+| **Claude** | Claude Sonnet 5.5 overrides | [../prompt-creator/references/pack/claude/sonnet-5-5.md](../prompt-creator/references/pack/claude/sonnet-5-5.md) |
+| **Claude** | Claude Haiku 5.5 overrides | [../prompt-creator/references/pack/claude/haiku-5-5.md](../prompt-creator/references/pack/claude/haiku-5-5.md) |
+| **Claude** | Legacy Claude (Fable 5.1/5, Opus 5/4.8, Sonnet 5) | [../prompt-creator/references/pack/claude/legacy.md](../prompt-creator/references/pack/claude/legacy.md) |
+| **OpenAI** | OpenAI GPT-6 core (Responses API, caching, effort, verbosity) | [../prompt-creator/references/pack/openai/core.md](../prompt-creator/references/pack/openai/core.md) |
+| **OpenAI** | OpenAI `gpt-6.2-astra` | [../prompt-creator/references/pack/openai/gpt-6-2-astra.md](../prompt-creator/references/pack/openai/gpt-6-2-astra.md) |
+| **OpenAI** | OpenAI `gpt-6.2-sol` / `gpt-6.1-sol` | [../prompt-creator/references/pack/openai/gpt-6-2-sol.md](../prompt-creator/references/pack/openai/gpt-6-2-sol.md) |
+| **OpenAI** | OpenAI `gpt-6.1-terra` | [../prompt-creator/references/pack/openai/gpt-6-1-terra.md](../prompt-creator/references/pack/openai/gpt-6-1-terra.md) |
+| **OpenAI** | OpenAI `gpt-6-luna` | [../prompt-creator/references/pack/openai/gpt-6-luna.md](../prompt-creator/references/pack/openai/gpt-6-luna.md) |
+| **Gemini** | Google Gemini 4 core (1M context, `thinking_level`, `thought_signature`) | [../prompt-creator/references/pack/gemini/core.md](../prompt-creator/references/pack/gemini/core.md) |
+| **Gemini** | Google Gemini 4 Carbon (`gemini-4-carbon`) | [../prompt-creator/references/pack/gemini/gemini-4-carbon.md](../prompt-creator/references/pack/gemini/gemini-4-carbon.md) |
+| **Gemini** | Google Gemini 4 Neon (`gemini-4-neon`) | [../prompt-creator/references/pack/gemini/gemini-4-neon.md](../prompt-creator/references/pack/gemini/gemini-4-neon.md) |
+| **Gemini** | Google Gemini 4 Hydrogen (`gemini-4-hydrogen`) | [../prompt-creator/references/pack/gemini/gemini-4-hydrogen.md](../prompt-creator/references/pack/gemini/gemini-4-hydrogen.md) |
+| **Gemini** | Google Gemini 4 Argon (`gemini-4-argon`) | [../prompt-creator/references/pack/gemini/gemini-4-argon.md](../prompt-creator/references/pack/gemini/gemini-4-argon.md) |
+| **Gemini** | Google Gemini 3.8 Flash (`gemini-3.8-flash`) | [../prompt-creator/references/pack/gemini/gemini-3-8-flash.md](../prompt-creator/references/pack/gemini/gemini-3-8-flash.md) |
+| **Open-Weight** | DeepSeek-R1 & DeepSeek-R1-0528 | [../prompt-creator/references/pack/open-weight/deepseek-r1.md](../prompt-creator/references/pack/open-weight/deepseek-r1.md) |
+| **Open-Weight** | Qwen3 & Qwen3.5 (`235B-A22B`, `32B`, `2507`, `3.5`) | [../prompt-creator/references/pack/open-weight/qwen3.md](../prompt-creator/references/pack/open-weight/qwen3.md) |
+| **Open-Weight** | OpenAI `gpt-oss` (`120b`, `20b`) & Harmony | [../prompt-creator/references/pack/open-weight/gpt-oss.md](../prompt-creator/references/pack/open-weight/gpt-oss.md) |
+| **Open-Weight** | Meta Llama 3.3 & Llama 4 (`Scout`, `Maverick`) | [../prompt-creator/references/pack/open-weight/llama.md](../prompt-creator/references/pack/open-weight/llama.md) |
+| **Open-Weight** | Thinking Machines Inkling 2 Mini (`Inkling-2-Mini`, `oQ4e-mtp`) | [../prompt-creator/references/pack/open-weight/inkling.md](../prompt-creator/references/pack/open-weight/inkling.md) |
+| **Shared** | Cross-family overlap & porting rules | [../prompt-creator/references/pack/shared/overlap-and-porting.md](../prompt-creator/references/pack/shared/overlap-and-porting.md) |
+| **Shared** | Side-by-side cross-model delta matrix | [../prompt-creator/references/pack/shared/model-delta-matrix.md](../prompt-creator/references/pack/shared/model-delta-matrix.md) |
+| **Shared** | Output formatting, prefill migration, JSON structured outputs | [../prompt-creator/references/pack/shared/output-and-formatting.md](../prompt-creator/references/pack/shared/output-and-formatting.md) |
+| **Shared** | Adaptive thinking, `output_config.effort`, caching | [../prompt-creator/references/pack/shared/thinking-and-effort.md](../prompt-creator/references/pack/shared/thinking-and-effort.md) |
+| **Shared** | Tool steering, parallelism, subagents, coding guardrails | [../prompt-creator/references/pack/shared/tools-and-agents.md](../prompt-creator/references/pack/shared/tools-and-agents.md) |
+| **Shared** | Hallucinations, consistency, injection, refusals & safety filters | [../prompt-creator/references/pack/shared/guardrails.md](../prompt-creator/references/pack/shared/guardrails.md) |
+| **Shared** | Success criteria, pairwise A/B, trace grading, latency tuning | [../prompt-creator/references/pack/shared/evals-and-latency.md](../prompt-creator/references/pack/shared/evals-and-latency.md) |
 
 ## Workflow Summary
 

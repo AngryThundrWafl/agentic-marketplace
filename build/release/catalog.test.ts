@@ -11,14 +11,15 @@ afterEach(() => {
 });
 
 describe("marketplace catalog generation", () => {
-  it("emits Claude, Cursor, .agents/plugins, and unified catalogs with immutable releaseRefs and preserves existing refs", () => {
+  it("emits harness-native Claude, Copilot, Cursor, Codex, and unified catalogs with immutable releaseRefs", () => {
     const outDir = temp.makeTempDir("marketplaces-");
     const entries: CatalogEntryInput[] = [
       {
         description: "Test plugin",
         developmentOnly: false,
-        sourcePath: "../custom-dist/demo/anthropic.claude-code.cli",
-        repoSourcePath: "dist/demo/anthropic.claude-code.cli",
+        hasSecrets: true,
+        sourcePath: "./dist/demo/claude",
+        repoSourcePath: "dist/demo/claude",
         report: {
           plugin: { name: "demo", version: "1.2.3" },
           target: "anthropic.claude-code.cli",
@@ -26,14 +27,15 @@ describe("marketplace catalog generation", () => {
           adapterVersion: "0.1.0",
           emitted: [{ id: "demo:skill:main", status: "exact" }],
           omitted: [],
-          securityWarnings: [],
+          securityWarnings: ["Requires secret"],
         } as unknown as CatalogEntryInput["report"],
       },
       {
         description: "Test plugin",
         developmentOnly: false,
-        sourcePath: "../custom-dist/demo/anthropic.claude-code.cli",
-        repoSourcePath: "dist/demo/anthropic.claude-code.cli",
+        hasSecrets: true,
+        sourcePath: "./dist/demo/portable",
+        repoSourcePath: "dist/demo/portable",
         report: {
           plugin: { name: "demo", version: "1.2.3" },
           target: "github.copilot.cli",
@@ -41,7 +43,39 @@ describe("marketplace catalog generation", () => {
           adapterVersion: "0.1.0",
           emitted: [{ id: "demo:skill:main", status: "exact" }],
           omitted: [],
-          securityWarnings: [],
+          securityWarnings: ["Requires secret"],
+        } as unknown as CatalogEntryInput["report"],
+      },
+      {
+        description: "Test plugin",
+        developmentOnly: false,
+        hasSecrets: true,
+        sourcePath: "./dist/demo/cursor",
+        repoSourcePath: "dist/demo/cursor",
+        report: {
+          plugin: { name: "demo", version: "1.2.3" },
+          target: "anysphere.cursor.ide",
+          packageFormat: "cursor-native",
+          adapterVersion: "0.1.0",
+          emitted: [{ id: "demo:skill:main", status: "exact" }],
+          omitted: [],
+          securityWarnings: ["Requires secret"],
+        } as unknown as CatalogEntryInput["report"],
+      },
+      {
+        description: "Test plugin",
+        developmentOnly: false,
+        hasSecrets: true,
+        sourcePath: "./dist/demo/portable",
+        repoSourcePath: "dist/demo/portable",
+        report: {
+          plugin: { name: "demo", version: "1.2.3" },
+          target: "openai.codex.cli",
+          packageFormat: "agent-plugins-1.0",
+          adapterVersion: "0.1.0",
+          emitted: [{ id: "demo:skill:main", status: "exact" }],
+          omitted: [],
+          securityWarnings: ["Requires secret"],
         } as unknown as CatalogEntryInput["report"],
       },
     ];
@@ -62,23 +96,48 @@ describe("marketplace catalog generation", () => {
     }
 
     const claude = JSON.parse(fs.readFileSync(path.join(outDir, ".claude-plugin/marketplace.json"), "utf8")) as {
-      plugins: Array<{ source: { ref: string; repo: string; path: string }; releaseRef: string }>;
+      plugins: Array<{ source: { source: string; url: string; ref: string; path: string }; compatibility?: unknown }>;
     };
-    expect(claude.plugins[0]?.source.path).toBe("dist/demo/anthropic.claude-code.cli");
+    expect(claude.plugins[0]?.source).toEqual({
+      source: "git-subdir",
+      url: "https://github.com/AngryThundrWafl/agentic-marketplace.git",
+      path: "dist/demo/claude",
+      ref: "demo@v1.2.3",
+    });
+    expect(claude.plugins[0]?.compatibility).toBeUndefined();
 
-    const cursor = JSON.parse(fs.readFileSync(path.join(outDir, ".cursor-plugin/marketplace.json"), "utf8")) as {
-      plugins: Array<{ source: { ref: string; repo: string }; releaseRef: string }>;
+    const copilot = JSON.parse(fs.readFileSync(path.join(outDir, ".github/plugin/marketplace.json"), "utf8")) as {
+      plugins: Array<{ source: { source: string; repo: string; ref: string; path: string } }>;
     };
-    expect(cursor.plugins[0]?.source.repo).toBe("AngryThundrWafl/agentic-marketplace");
-    expect(cursor.plugins[0]?.source.ref).toBe("demo@v1.2.3");
-    expect(cursor.plugins[0]?.releaseRef).toBe("demo@v1.2.3");
+    expect(copilot.plugins[0]?.source).toEqual({
+      source: "github",
+      repo: "AngryThundrWafl/agentic-marketplace",
+      ref: "demo@v1.2.3",
+      path: "dist/demo/portable",
+    });
+
+    // Cursor MUST preserve in-repo relative paths even when releaseRefs + repository are set
+    const cursor = JSON.parse(fs.readFileSync(path.join(outDir, ".cursor-plugin/marketplace.json"), "utf8")) as {
+      plugins: Array<{ source: string }>;
+    };
+    expect(cursor.plugins[0]?.source).toBe("./dist/demo/cursor");
+
+    // Codex MUST emit local source object + policy
+    const codex = JSON.parse(fs.readFileSync(path.join(outDir, ".agents/plugins/marketplace.json"), "utf8")) as {
+      interface: { displayName: string };
+      plugins: Array<{ source: { source: string; path: string }; policy: { installation: string; authentication: string } }>;
+    };
+    expect(codex.interface.displayName).toBe("Agentic Marketplace");
+    expect(codex.plugins[0]?.source).toEqual({ source: "local", path: "./dist/demo/portable" });
+    expect(codex.plugins[0]?.policy).toEqual({ installation: "AVAILABLE", authentication: "ON_INSTALL" });
 
     const updatedEntries: CatalogEntryInput[] = [
       ...entries,
       {
         description: "Second test plugin",
         developmentOnly: false,
-        sourcePath: "./plugins/demo2",
+        sourcePath: "./dist/demo2/portable",
+        repoSourcePath: "dist/demo2/portable",
         report: {
           plugin: { name: "demo2", version: "2.0.0" },
           target: "github.copilot.cli",
@@ -102,11 +161,5 @@ describe("marketplace catalog generation", () => {
     };
     expect(mergedCatalog.entries.find((e) => e.plugin === "demo")?.releaseRef).toBe("demo@v1.2.3");
     expect(mergedCatalog.entries.find((e) => e.plugin === "demo2")?.releaseRef).toBe("demo2@v2.0.0");
-
-    const mergedCursor = JSON.parse(fs.readFileSync(path.join(outDir, ".cursor-plugin/marketplace.json"), "utf8")) as {
-      plugins: Array<{ name: string; releaseRef?: string }>;
-    };
-    expect(mergedCursor.plugins.find((p) => p.name === "demo")?.releaseRef).toBe("demo@v1.2.3");
-    expect(mergedCursor.plugins.find((p) => p.name === "demo2")?.releaseRef).toBe("demo2@v2.0.0");
   });
 });

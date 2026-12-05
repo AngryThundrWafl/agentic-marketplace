@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2026-12-05)
+- Consolidated the 4 hand-written MCP override files into a single declarative `mcp.spec.json` compiled across Claude Code, Cursor (`cursor-native` with `${env:VAR}`), Google Antigravity (`mcp_config.json`), OpenCode (`opencode.json`), and Pi (`extensions/mcp-servers.json`, now forwarding the 38-tool `enabledTools` allowlist and `timeoutSeconds: 60` to `pi-runtime.js`).
+- Synthesized `.antigravity-plugin/plugin.json` from `agent-plugin/plugin.json` + `meta.json` `antigravity` metadata and moved `assets/logo.svg` to the plugin authoring root, eliminating `overrides/`.
+- Added explicit `anysphere.cursor.ide` (`cursor-native`) and `openai.codex.cli` (`agent-plugins-1.0`) targets and documented `partial` client-side `enabledTools` support for Claude, Cursor, and OpenCode (recommend server-side `MCP_TOOLS_ALLOW`).
+
 ## 1.0.5 (2026-12-05)
 - Added bundled Antigravity plugin icon (`overrides/google.antigravity.app/assets/logo.svg` + `"logo"` in `.antigravity-plugin/plugin.json`) and included `README.md` and `LICENSE` in the emitted `google.antigravity.app` package so `agy plugin validate --strict` passes with zero warnings.
 

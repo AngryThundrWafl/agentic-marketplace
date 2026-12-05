@@ -34,6 +34,7 @@ export interface ValidationResult {
 export interface PluginValidators {
   plugin: ValidateFunction;
   mcp: ValidateFunction;
+  mcpSpec: ValidateFunction;
   meta: ValidateFunction;
   compatibility: ValidateFunction;
   capability: ValidateFunction;
@@ -66,6 +67,7 @@ export function loadPluginValidators(
 
   const pluginSchema = readJson(path.join(repoRoot, "schemas/plugin.schema.json")) as Record<string, unknown>;
   const mcpSchema = readJson(path.join(repoRoot, "schemas/mcp.schema.json")) as Record<string, unknown>;
+  const mcpSpecSchema = readJson(path.join(repoRoot, "schemas/internal/mcp-spec.schema.json")) as Record<string, unknown>;
   const metaSchema = readJson(path.join(repoRoot, "schemas/internal/meta.schema.json")) as Record<string, unknown>;
   const compatibilitySchema = readJson(path.join(repoRoot, "schemas/internal/compatibility.schema.json")) as Record<string, unknown>;
   const capabilitySchema = readJson(path.join(repoRoot, "schemas/internal/capability.schema.json")) as Record<string, unknown>;
@@ -80,6 +82,7 @@ export function loadPluginValidators(
   const compiled: PluginValidators = {
     plugin: ajv.compile(pluginSchema),
     mcp: ajv.compile(mcpSchema),
+    mcpSpec: ajv.compile(mcpSpecSchema),
     meta: ajv.compile(metaSchema),
     compatibility: ajv.compile(compatibilitySchema),
     capability: ajv.compile(capabilitySchema),
@@ -388,8 +391,29 @@ export function validatePluginDir(pluginDir: string, validators: PluginValidator
   const portableRoot = path.join(pluginDir, "agent-plugin");
   validatePortableRoot(portableRoot, path.basename(pluginDir), validators, fatalIssues, components);
 
-  // 3. Authoring metadata (meta.json)
+  // 3. Authoring metadata (meta.json) and optional mcp.spec.json
   validateMetaJson(pluginDir, portableRoot, validators, fatalIssues);
+
+  const mcpSpecPath = path.join(pluginDir, "mcp.spec.json");
+  if (fs.existsSync(mcpSpecPath)) {
+    const pluginName = path.basename(pluginDir);
+    const { fileIssues, serverResults } = validateMcpFile(
+      pluginName,
+      mcpSpecPath,
+      pluginDir,
+      validators.mcpSpec,
+      { allowEnvUrlPlaceholders: true },
+    );
+    if (fileIssues.length > 0) {
+      components.push({
+        componentId: `${pluginName}:mcp-server:*`,
+        type: "mcp-server",
+        ok: false,
+        issues: fileIssues,
+      });
+    }
+    components.push(...serverResults);
+  }
 
   const allIssues = [...fatalIssues, ...components.flatMap((c) => c.issues)];
   return {

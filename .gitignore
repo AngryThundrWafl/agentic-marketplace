@@ -3,6 +3,8 @@ node_modules/
 .DS_Store
 coverage/
 tmp/
+out-npm/
+release-assets/
 .promptfoo/
 evals/results.json
 evals/.env.local

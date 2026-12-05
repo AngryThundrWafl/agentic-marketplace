@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadPortableMcpConfig } from "../../mcp/config.ts";
+import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
 import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import { emitCanonicalForClaude } from "../../translate/canonical.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
@@ -32,7 +32,7 @@ export class ClaudeCodeCliAdapter extends BaseHarnessAdapter {
     emitCanonicalForClaude(pluginDir, outputDir);
     this.copyOverrides(pluginDir, outputDir);
 
-    const mcpConfig = loadPortableMcpConfig(pluginDir);
+    const mcpConfig = loadEffectiveMcpConfig(pluginDir);
     if (mcpConfig) {
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
