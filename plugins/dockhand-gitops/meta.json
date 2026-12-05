@@ -49,6 +49,18 @@
       }
     },
     {
+      "id": "dockhand-gitops:native-override:antigravity-logo",
+      "source": "overrides/google.antigravity.app/assets/logo.svg",
+      "optional": true,
+      "translations": {
+        "github.copilot.cli": "unsupported",
+        "anthropic.claude-code.cli": "unsupported",
+        "google.antigravity.app": "exact",
+        "opencode.opencode.cli": "unsupported",
+        "earendil.pi.package": "unsupported"
+      }
+    },
+    {
       "id": "dockhand-gitops:native-override:antigravity-mcp",
       "source": "overrides/google.antigravity.app/mcp_config.json",
       "optional": true,

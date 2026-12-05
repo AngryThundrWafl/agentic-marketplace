@@ -14,8 +14,23 @@ Multi-harness Agent Plugins `1.0.0` monorepo that separates authoring source (`p
 
 | Plugin | Version | Description | Docs |
 | --- | --- | --- | --- |
-| `dockhand-gitops` | `1.0.3` | Multi-host GitOps Docker stack validation and confirmation-gated container lifecycle management via `mcp-dockhand`. | [plugins/dockhand-gitops/README.md](plugins/dockhand-gitops/README.md) |
-| `prompt-engineering` | `1.5.1` | Self-contained Prompting Reference Pack and progressive-disclosure `prompt-creator` & `skill-creator` skills for Claude, Google Gemini, and open-weight models. | [plugins/prompt-engineering/README.md](plugins/prompt-engineering/README.md) |
+| `dockhand-gitops` | `1.0.5` | Multi-host GitOps Docker stack validation and confirmation-gated container lifecycle management via `mcp-dockhand`. | [plugins/dockhand-gitops/README.md](plugins/dockhand-gitops/README.md) |
+| `prompt-engineering` | `1.9.1` | Self-contained Prompting Reference Pack and progressive-disclosure `prompt-creator` & `skill-creator` skills for Claude, OpenAI GPT-6, Google Gemini, and open-weight models. | [plugins/prompt-engineering/README.md](plugins/prompt-engineering/README.md) |
+
+## Installing Plugins
+
+Built, self-contained packages live under `dist/<plugin>/<target>/` and root marketplace catalogs (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`), so end users can install directly from GitHub or npm without cloning or building:
+
+| Harness | Install Command |
+| --- | --- |
+| **GitHub Copilot CLI** | `copilot plugin marketplace add AngryThundrWafl/agentic-marketplace` then `copilot plugin install prompt-engineering@agentic-marketplace` (or `dockhand-gitops@agentic-marketplace`) |
+| **Claude Code CLI** | `/plugin marketplace add AngryThundrWafl/agentic-marketplace` then `/plugin install prompt-engineering@agentic-marketplace` (or `dockhand-gitops@agentic-marketplace`) |
+| **Cursor / Codex** | Import `AngryThundrWafl/agentic-marketplace` (discovers `.cursor-plugin/marketplace.json` / `.agents/plugins/marketplace.json`) |
+| **Google Antigravity** | `agy plugin install https://github.com/AngryThundrWafl/agentic-marketplace/tree/main/dist/prompt-engineering/google.antigravity.app` (or `.../dist/dockhand-gitops/google.antigravity.app`) |
+| **Pi Coding Agent** | `pi install npm:@angrythundrwafl/prompt-engineering` (or `npm:@angrythundrwafl/dockhand-gitops`) |
+| **OpenCode CLI** | `opencode plugin add @angrythundrwafl/prompt-engineering-opencode` (or `@angrythundrwafl/dockhand-gitops-opencode`) |
+
+`dockhand-gitops` requires `DOCKHAND_MCP_URL` and `DOCKHAND_MCP_AUTH_TOKEN` (in Antigravity, it installs disabled until configured in `/plugin` or **Customizations > Installed**).
 
 ## Supported Targets
 

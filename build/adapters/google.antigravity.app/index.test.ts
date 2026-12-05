@@ -35,8 +35,14 @@ describe("google.antigravity.app adapter", () => {
       expect(verifyRes.errors).toEqual([]);
       expect(verifyRes.ok).toBe(true);
       expect(fs.existsSync(path.join(outDir, ".antigravity-plugin/plugin.json"))).toBe(true);
+      expect(fs.existsSync(path.join(outDir, "README.md"))).toBe(true);
+      expect(fs.existsSync(path.join(outDir, "LICENSE"))).toBe(true);
+      expect(fs.existsSync(path.join(outDir, "assets/logo.svg"))).toBe(true);
     }
 
     expect(fs.existsSync(path.join(outRoot, "dockhand-gitops/google.antigravity.app/mcp_config.json"))).toBe(true);
+    expect(
+      fs.existsSync(path.join(outRoot, "prompt-engineering/google.antigravity.app/references/pack/gemini/core.md")),
+    ).toBe(true);
   });
 });

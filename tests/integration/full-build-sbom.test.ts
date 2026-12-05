@@ -14,7 +14,7 @@ describe("full build, CycloneDX 1.6 SBOM, provenance, and marketplace catalogs",
   it("builds all plugins across all declared targets, emits SBOM/provenance, and generates isolated marketplaces/", async () => {
     const distDir = temp.makeTempDir("full-build-dist-");
     const marketplacesDir = temp.makeTempDir("full-build-marketplaces-");
-    await runFullBuild(REPO_ROOT, { distDir, marketplacesDir });
+    await runFullBuild(REPO_ROOT, { distDir, marketplacesDir, catalogRootDir: marketplacesDir });
 
     for (const plugin of ["dockhand-gitops", "prompt-engineering"]) {
       for (const target of [
@@ -43,8 +43,19 @@ describe("full build, CycloneDX 1.6 SBOM, provenance, and marketplace catalogs",
 
     const claudeCatalog = JSON.parse(
       fs.readFileSync(path.join(marketplacesDir, ".claude-plugin/marketplace.json"), "utf8"),
-    ) as { plugins: Array<{ name: string }> };
+    ) as { plugins: Array<{ name: string; source: string }> };
     expect(claudeCatalog.plugins.map((p) => p.name).sort()).toEqual(["dockhand-gitops", "prompt-engineering"]);
+    expect(claudeCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source).toBe(
+      "./dist/prompt-engineering/anthropic.claude-code.cli",
+    );
+
+    const copilotCatalog = JSON.parse(
+      fs.readFileSync(path.join(marketplacesDir, ".github/plugin/marketplace.json"), "utf8"),
+    ) as { plugins: Array<{ name: string; source: string }> };
+    expect(copilotCatalog.plugins.map((p) => p.name).sort()).toEqual(["dockhand-gitops", "prompt-engineering"]);
+    expect(copilotCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source).toBe(
+      "./dist/prompt-engineering/github.copilot.cli",
+    );
 
     const unifiedCatalog = JSON.parse(
       fs.readFileSync(path.join(marketplacesDir, "catalog.json"), "utf8"),

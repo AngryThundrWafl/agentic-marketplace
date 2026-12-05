@@ -67,3 +67,7 @@ jobs:
           branch: "chore/marketplace-${{ inputs.plugin }}-v${{ inputs.version }}"
           add-paths: |
             marketplaces/
+            .github/plugin/
+            .claude-plugin/
+            .cursor-plugin/
+            .agents/

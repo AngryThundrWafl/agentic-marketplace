@@ -50,6 +50,7 @@ describe("marketplace catalog generation", () => {
     });
 
     for (const rel of [
+      ".github/plugin/marketplace.json",
       ".claude-plugin/marketplace.json",
       ".cursor-plugin/marketplace.json",
       ".agents/plugins/marketplace.json",

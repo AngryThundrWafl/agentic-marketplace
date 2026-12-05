@@ -1,0 +1,104 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "dockhand-gitops-anthropic.claude-code.cli",
+      "version": "1.0.5"
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "name": ".claude-plugin/plugin.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c77a82aeca2ab93012fd47286821e36be8902f5c42482a0a271961b5ca660f07"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": ".mcp.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "495cf1bfb096ff9c9e4b5eeda0a51d3e2789b9d4b32dc66a3e5efb4a0f8c641b"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "compatibility.json",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2e27263965000ca99586517f6862307ad6288edc5f50c68749d59b977c279473"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "COMPATIBILITY.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4c16db8702bedfcb98f27d66579313b987a039a0e55db8cad3f4669122720d18"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "LICENSE",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e3568d5fe8b4aa67fac61214e8232748b60630f885a6c37a719d19515a5e4d3c"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "README.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b2bdfd04d9c017eb0ce1cf39e59f66be58e8f6fe23b1bac4b6e97819ea1b721d"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/references/gitops-validation.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "528f3cb6d964e3e03af6a7b6ea1745ea755ed7209e767a0990cf7432e768cb08"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/references/tools-and-guardrails.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f872e446e97b4e42cb0b78220174168e8383202aade5be7a048fe413db3208e6"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "skills/dockhand-gitops/SKILL.md",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "255b5fa22ab400cac4a62938dbaac73279584642ba7dd682c8fd1348899716a0"
+        }
+      ]
+    }
+  ]
+}

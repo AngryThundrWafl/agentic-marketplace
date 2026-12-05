@@ -19,6 +19,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 export interface FullBuildOptions {
   distDir?: string;
   marketplacesDir?: string;
+  catalogRootDir?: string;
   repository?: string;
   releaseRefs?: Record<string, string>;
   preserveExistingReleaseRefs?: boolean;
@@ -86,7 +87,7 @@ export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptio
           report: emission.report,
           description: plugin.description,
           developmentOnly: plugin.developmentOnly,
-          sourcePath: `./plugins/${plugin.name}`,
+          sourcePath: `./dist/${plugin.name}/${target.id}`,
         };
       });
     }
@@ -121,6 +122,7 @@ export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptio
     options.preserveExistingReleaseRefs ?? process.env.MARKETPLACE_PRESERVE_EXISTING_REFS === "true";
 
   generateMarketplaces(catalogEntries, marketplacesDir, {
+    catalogRootDir: options.catalogRootDir ?? repoRoot,
     ...(repository ? { repository } : {}),
     ...(releaseRefs ? { releaseRefs } : {}),
     preserveExistingReleaseRefs,

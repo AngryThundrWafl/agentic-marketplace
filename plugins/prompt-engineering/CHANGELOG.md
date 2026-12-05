@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 (2026-12-05)
+- Added bundled Antigravity plugin icon (`overrides/google.antigravity.app/assets/logo.svg` + `"logo"` in `.antigravity-plugin/plugin.json`) and included `README.md` and `LICENSE` in the emitted `google.antigravity.app` package so `agy plugin validate --strict` passes with zero warnings.
+- Enabled `sharedDir: "references/pack"` in `meta.json` so built packages emit one shared `references/pack/` directory per target (`../../references/pack/` from each `SKILL.md`) instead of duplicating the 30-file pack across both skills.
+
 ## 1.9.0 (2026-12-04)
 - **Claude (`claude/`):** Added prompt-caching prefix order/breakpoints/`512`-token floor/TTL rules, vision/PDF/Files API/native Citations limits, 3–4+ sentence tool descriptions/`input_examples`/`disable_parallel_tool_use` placement (`claude/core.md`), Tool Search + Programmatic Tool Calling (`allowed_callers`) + server compaction/context editing/Memory tool (`claude/templates.md`), Advisor tool (`sonnet-5-5.md`, `haiku-5-5.md`), Fast Mode `speed: "fast"` (`fable-5-2.md`, `opus-5-5.md`), and removed 2-hop cross-links from `claude/core.md` §8.
 - **OpenAI (`openai/`):** Added `prompt_cache_key`/`prompt_cache_options` (`1,024` floor), ZDR encrypted reasoning replay, assistant `phase`, `truncation`/Compaction (`context_management`, `/responses/compact`), `strict: true` JSON schema limits, and static `tools` + `allowed_tools`/`defer_loading` (`openai/core.md`); resolved `unverified` `reasoning.effort` (`none`–`max`) on `gpt-6-1-terra.md` and `gpt-6-luna.md`; documented HTTP `400` on `none`/`minimal` and `apply_patch` coding guidance on `gpt-6-2-astra.md` and `gpt-6-2-sol.md`.

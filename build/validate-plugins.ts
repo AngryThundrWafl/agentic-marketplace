@@ -289,7 +289,7 @@ function validateMetaJson(
   try {
     const metaJson = readJson(metaJsonPath) as {
       components?: Array<{ source?: string }>;
-      sharedReferences?: Array<{ source?: string; targets?: string[] }>;
+      sharedReferences?: Array<{ source?: string; targets?: string[]; sharedDir?: string }>;
     };
     if (!validators.meta(metaJson)) {
       for (const err of validators.meta.errors ?? []) {
@@ -334,6 +334,13 @@ function validateMetaJson(
             });
           }
         }
+      }
+      if (typeof ref.sharedDir === "string" && isSuspiciousPathString(ref.sharedDir)) {
+        fatalIssues.push({
+          code: "META_SHARED_REF_TARGET_ESCAPE",
+          message: `meta.json sharedReferences sharedDir contains disallowed path traversal: ${ref.sharedDir}`,
+          file: metaJsonPath,
+        });
       }
       for (const target of ref.targets ?? []) {
         if (isSuspiciousPathString(target)) {

@@ -6,13 +6,13 @@ Work directly in the repository using tools, read files before editing or descri
 
 Run verification from the repository root with `corepack pnpm` so workspace tooling and Node `--experimental-strip-types` flags resolve consistently:
 
-- **Full gate (run before reporting code, schema, or plugin changes done):** `corepack pnpm release-gate` — runs `typecheck`, `test`, `validate:plugins`, and `build` in sequence so generated `marketplaces/` stays in sync.
+- **Full gate (run before reporting code, schema, or plugin changes done):** `corepack pnpm release-gate` — runs `typecheck`, `test`, `validate:plugins`, and `build` in sequence so committed `dist/` and marketplace catalogs stay in sync.
 - **Typecheck:** `corepack pnpm typecheck` (`tsc --noEmit`).
 - **Full test suite:** `corepack pnpm test` (`vitest run`, 21 files) — runs unit tests under `build/**/*.test.ts` plus integration/eval suites under `tests/` (invoking globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests).
 - **Unit / integration subsets:** `corepack pnpm test:unit` (`vitest run build/`, fast unit & emit/verify tests without live CLIs) and `corepack pnpm test:integration` (`vitest run tests/integration/`, live CLI behavioral & full-build E2E tests).
 - **Single test file:** `corepack pnpm test <path/to/file.test.ts>` (e.g., `corepack pnpm test build/sandbox/runner.test.ts` or `corepack pnpm test tests/integration/cli-behavioral.test.ts`; omit `--`, because passing `--` makes Vitest run all files instead of filtering).
 - **Plugin validation:** `corepack pnpm validate:plugins` — checks fixtures and `plugins/*` schemas, MCP rules, secrets, and symlink containment.
-- **Build & catalog generation:** `corepack pnpm build` — emits gitignored `dist/<plugin>/<target>/` artifacts and regenerates committed `marketplaces/.claude-plugin/marketplace.json` and `marketplaces/catalog.json`.
+- **Build & catalog generation:** `corepack pnpm build` — regenerates committed `dist/<plugin>/<target>/` artifacts, root marketplace catalogs (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`), and `marketplaces/catalog.json`.
 - **Antigravity manifest validation:** `agy plugin validate ./plugins/<plugin>/agent-plugin` (or `./plugins/<plugin>/overrides/google.antigravity.app`, rather than the authoring root `./plugins/<plugin>`).
 - **Local skill evals (live LLM endpoint, separate from `release-gate`):** `OPENAI_MODEL="<model-id>" npx promptfoo@latest eval -c evals/promptfooconfig.yaml --no-cache` (or `--env-file evals/.env.local`; see [evals/README.md](evals/README.md) for OpenAI-compatible endpoint options).
 - **npm publish dry-run:** `corepack pnpm publish:npm -- --dry-run` — previews `npm stage publish` for `earendil.pi.package` and `opencode.opencode.cli` packages under `dist/`.
