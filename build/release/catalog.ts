@@ -7,6 +7,7 @@ export interface CatalogEntryInput {
   description: string;
   developmentOnly: boolean;
   sourcePath: string;
+  repoSourcePath?: string;
   releaseRef?: string;
 }
 
@@ -66,7 +67,7 @@ function buildMarketplacePlugins(
               source: "github",
               repo: options.repository,
               ref,
-              path: e.sourcePath.replace(/^\.\//, ""),
+              path: (e.repoSourcePath ?? e.sourcePath).replace(/^\.\//, ""),
             }
           : e.sourcePath;
 

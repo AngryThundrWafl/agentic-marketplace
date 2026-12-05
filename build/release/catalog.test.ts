@@ -17,7 +17,8 @@ describe("marketplace catalog generation", () => {
       {
         description: "Test plugin",
         developmentOnly: false,
-        sourcePath: "./plugins/demo",
+        sourcePath: "../custom-dist/demo/anthropic.claude-code.cli",
+        repoSourcePath: "dist/demo/anthropic.claude-code.cli",
         report: {
           plugin: { name: "demo", version: "1.2.3" },
           target: "anthropic.claude-code.cli",
@@ -31,7 +32,8 @@ describe("marketplace catalog generation", () => {
       {
         description: "Test plugin",
         developmentOnly: false,
-        sourcePath: "./plugins/demo",
+        sourcePath: "../custom-dist/demo/anthropic.claude-code.cli",
+        repoSourcePath: "dist/demo/anthropic.claude-code.cli",
         report: {
           plugin: { name: "demo", version: "1.2.3" },
           target: "github.copilot.cli",
@@ -58,6 +60,11 @@ describe("marketplace catalog generation", () => {
     ]) {
       expect(fs.existsSync(path.join(outDir, rel))).toBe(true);
     }
+
+    const claude = JSON.parse(fs.readFileSync(path.join(outDir, ".claude-plugin/marketplace.json"), "utf8")) as {
+      plugins: Array<{ source: { ref: string; repo: string; path: string }; releaseRef: string }>;
+    };
+    expect(claude.plugins[0]?.source.path).toBe("dist/demo/anthropic.claude-code.cli");
 
     const cursor = JSON.parse(fs.readFileSync(path.join(outDir, ".cursor-plugin/marketplace.json"), "utf8")) as {
       plugins: Array<{ source: { ref: string; repo: string }; releaseRef: string }>;

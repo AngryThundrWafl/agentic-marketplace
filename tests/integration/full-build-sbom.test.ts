@@ -45,16 +45,36 @@ describe("full build, CycloneDX 1.6 SBOM, provenance, and marketplace catalogs",
       fs.readFileSync(path.join(marketplacesDir, ".claude-plugin/marketplace.json"), "utf8"),
     ) as { plugins: Array<{ name: string; source: string }> };
     expect(claudeCatalog.plugins.map((p) => p.name).sort()).toEqual(["dockhand-gitops", "prompt-engineering"]);
-    expect(claudeCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source).toBe(
-      "./dist/prompt-engineering/anthropic.claude-code.cli",
+    const claudePromptSource = claudeCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source;
+    expect(claudePromptSource).toBeTruthy();
+    expect(path.resolve(marketplacesDir, claudePromptSource!)).toBe(
+      path.join(distDir, "prompt-engineering/anthropic.claude-code.cli"),
     );
+    expect(fs.existsSync(path.resolve(marketplacesDir, claudePromptSource!))).toBe(true);
 
     const copilotCatalog = JSON.parse(
       fs.readFileSync(path.join(marketplacesDir, ".github/plugin/marketplace.json"), "utf8"),
     ) as { plugins: Array<{ name: string; source: string }> };
     expect(copilotCatalog.plugins.map((p) => p.name).sort()).toEqual(["dockhand-gitops", "prompt-engineering"]);
-    expect(copilotCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source).toBe(
-      "./dist/prompt-engineering/github.copilot.cli",
+    const copilotPromptSource = copilotCatalog.plugins.find((p) => p.name === "prompt-engineering")?.source;
+    expect(copilotPromptSource).toBeTruthy();
+    expect(path.resolve(marketplacesDir, copilotPromptSource!)).toBe(
+      path.join(distDir, "prompt-engineering/github.copilot.cli"),
+    );
+    expect(fs.existsSync(path.resolve(marketplacesDir, copilotPromptSource!))).toBe(true);
+
+    // Also verify default shared-root layout emits ./dist/<plugin>/<target>
+    const sharedRoot = temp.makeTempDir("full-build-shared-");
+    await runFullBuild(REPO_ROOT, {
+      distDir: path.join(sharedRoot, "dist"),
+      marketplacesDir: path.join(sharedRoot, "marketplaces"),
+      catalogRootDir: sharedRoot,
+    });
+    const sharedClaude = JSON.parse(
+      fs.readFileSync(path.join(sharedRoot, ".claude-plugin/marketplace.json"), "utf8"),
+    ) as { plugins: Array<{ name: string; source: string }> };
+    expect(sharedClaude.plugins.find((p) => p.name === "prompt-engineering")?.source).toBe(
+      "./dist/prompt-engineering/anthropic.claude-code.cli",
     );
 
     const unifiedCatalog = JSON.parse(

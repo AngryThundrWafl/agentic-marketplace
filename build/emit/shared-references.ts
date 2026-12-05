@@ -34,7 +34,7 @@ function rewriteSkillReferenceLinks(
   const normalizedFrom = fromRelPrefix.replace(/\\/g, "/").replace(/\/+$/, "");
   const normalizedTo = toRelPrefix.replace(/\\/g, "/").replace(/\/+$/, "");
   const linkPattern = new RegExp(
-    `(\\[|\\()${escapeRegExp(normalizedFrom)}/`,
+    `(\\[|\\(<?)${escapeRegExp(normalizedFrom)}/`,
     "g",
   );
 

@@ -5,6 +5,7 @@ import type { CapabilityRegistry } from "../capabilities/registry.ts";
 import { writeContentManifestWithData } from "../emit/manifest.ts";
 import type { SourcePluginManifest } from "../emit/npm-package.ts";
 import { materializeSharedReferences } from "../emit/shared-references.ts";
+import { extractMarkdownLinkDestinations } from "../lib/markdown-links.ts";
 import type { NormalizedPlugin, TargetConfig } from "../model/component.ts";
 import { generateCompatibilityReport, renderCompatibilityMarkdown } from "../translate/compatibility.ts";
 import { verifyPermissionMatrix } from "../translate/permissions.ts";
@@ -151,9 +152,7 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
         if (!fs.existsSync(skillMdPath)) continue;
 
         const content = fs.readFileSync(skillMdPath, "utf8");
-        const linkRegex = /\]\(([^)]+)\)/g;
-        for (const match of content.matchAll(linkRegex)) {
-          const rawTarget = (match[1] ?? "").trim();
+        for (const rawTarget of extractMarkdownLinkDestinations(content)) {
           if (
             rawTarget.length === 0 ||
             rawTarget.startsWith("#") ||
@@ -161,7 +160,7 @@ export abstract class BaseHarnessAdapter implements HarnessAdapter {
           ) {
             continue;
           }
-          const cleanTarget = rawTarget.split("#")[0] ?? "";
+          const cleanTarget = (rawTarget.split("#")[0] ?? "").split("?")[0] ?? "";
           if (!cleanTarget) continue;
           const resolvedTarget = path.resolve(skillDir, cleanTarget);
           if (!isInsideRoot(resolvedTarget, resolvedOutput)) {
