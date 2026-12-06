@@ -33,11 +33,11 @@ Requires `gh` CLI v2.88.0+ authenticated to GitHub.com. Use `@copilot` **only** 
 
 Confirm branch, base, and user approval before running write commands:
 
-- **Create a PR non-interactively and request Copilot review:**
+- **Create a PR non-interactively and request Copilot review (push the branch first so `gh` does not prompt to push or select a fork):**
   ```bash
-  gh pr create --fill --reviewer @copilot
+  git push -u origin <HEAD-BRANCH> && gh pr create --base <BASE-BRANCH> --head <HEAD-BRANCH> --fill --reviewer @copilot
   ```
-  (Or pass explicit `--title` and `--body`; add `--draft` if creating a draft PR.)
+  (Or pass explicit `--title` and `--body` instead of `--fill`; add `--draft` if creating a draft PR.)
 - **Request or re-request Copilot review on an existing PR:**
   ```bash
   gh pr edit <PR-NUMBER> --add-reviewer "@copilot"
