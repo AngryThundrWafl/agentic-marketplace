@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "copilot-code-review",
   "displayName": "Copilot Code Review",
-  "version": "1.0.0",
-  "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review.",
+  "version": "2.0.0",
+  "description": "Portable Agent Plugin for creating and auditing repository-curated custom instructions for GitHub Copilot code review.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Agent Plugin Marketplace Maintainers"
@@ -12,14 +12,13 @@
   "keywords": [
     "github-copilot",
     "code-review",
-    "pull-request",
+    "custom-instructions",
     "copilot-instructions",
-    "gh-cli",
-    "rulesets"
+    "instructions"
   ],
   "suggestedPrompts": [
-    "Request a GitHub Copilot code review on my current pull request",
-    "Configure automatic GitHub Copilot code reviews and review effort for this repository",
-    "Create or audit .github/copilot-instructions.md and path-specific .instructions.md files for Copilot code review"
+    "Inspect this repository and create .github/copilot-instructions.md tailored to its stack and architecture",
+    "Create path-specific .github/instructions/*.instructions.md files with applyTo globs for high-risk directories",
+    "Audit existing Copilot review instructions and align them with AGENTS.md, CLAUDE.md, GEMINI.md, and REVIEW.md"
   ]
 }

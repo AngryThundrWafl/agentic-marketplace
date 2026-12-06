@@ -52,9 +52,9 @@
     "displayName": "Copilot Code Review",
     "logo": "assets/logo.svg",
     "suggestedPrompts": [
-      "Request a GitHub Copilot code review on my current pull request",
-      "Configure automatic GitHub Copilot code reviews and review effort for this repository",
-      "Create or audit .github/copilot-instructions.md and path-specific .instructions.md files for Copilot code review"
+      "Inspect this repository and create .github/copilot-instructions.md tailored to its stack and architecture",
+      "Create path-specific .github/instructions/*.instructions.md files with applyTo globs for high-risk directories",
+      "Audit existing Copilot review instructions and align them with AGENTS.md, CLAUDE.md, GEMINI.md, and REVIEW.md"
     ]
   },
   "reviewedAlternatives": []

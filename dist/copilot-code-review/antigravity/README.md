@@ -1,19 +1,24 @@
 # Copilot Code Review
 
-Portable Agent Plugin (`1.0.0`) providing the `copilot-code-review` skill to request **GitHub Copilot online code reviews** during the pull request stage and curate **repository-level custom instructions** for Copilot code review.
+Portable Agent Plugin (`2.0.0`) providing the `copilot-code-review` skill to create, refactor, and audit **repository-curated custom instructions** for GitHub Copilot code review.
 
-Strictly scoped to GitHub Copilot PR code review; excludes Copilot cloud/coding agent workflows.
+Strictly scoped to local repository custom instructions (`.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, `REVIEW.md`, and alignment with `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`); excludes triggering PR reviews or Copilot cloud/coding agent workflows.
 
 ## Prerequisites
 
-- `gh` CLI `v2.88.0+` authenticated to GitHub.com (for CLI PR review requests; `@copilot` reviewer assignment is not supported on GitHub Enterprise Server).
-- A Copilot plan or organization policy enabling Copilot code review.
+- Local filesystem read/write access to the target repository (no CLI tools or network access required).
 
 ## Included Skills
 
 | Skill | Purpose |
 | --- | --- |
-| `copilot-code-review` | Request/re-request Copilot PR reviews (`gh` CLI, REST API, UI, rulesets) and curate/audit `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `REVIEW.md`. |
+| `copilot-code-review` | Inspect repository stack, architecture boundaries, and high-risk paths, then author or audit `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, and `REVIEW.md` aligned with `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`. |
+
+## Sample Prompts
+
+- `Inspect this repository and create .github/copilot-instructions.md tailored to its stack and architecture.`
+- `Create path-specific .github/instructions/*.instructions.md files with applyTo globs for high-risk directories.`
+- `Audit existing Copilot review instructions and align them with AGENTS.md, CLAUDE.md, GEMINI.md, and REVIEW.md.`
 
 ## Installation
 
