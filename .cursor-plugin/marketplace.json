@@ -8,15 +8,21 @@
   },
   "plugins": [
     {
+      "name": "copilot-code-review",
+      "source": "./dist/copilot-code-review/portable",
+      "version": "1.0.0",
+      "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review."
+    },
+    {
       "name": "dockhand-gitops",
       "source": "./dist/dockhand-gitops/cursor",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand with read-only monitoring and confirmation-gated container lifecycle controls."
     },
     {
       "name": "prompt-engineering",
       "source": "./dist/prompt-engineering/portable",
-      "version": "1.10.0",
+      "version": "1.10.1",
       "description": "Portable Agent Plugin providing a live-distilled Prompting Reference Pack for Claude, OpenAI GPT-6, Google Gemini, and open-weight models plus two skills (skill-creator and prompt-creator) for authoring compliant Agent Skills and tested, versioned prompts."
     }
   ]

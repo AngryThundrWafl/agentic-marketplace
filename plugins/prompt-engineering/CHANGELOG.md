@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.1 (2026-12-06)
+- Clarified `skill-creator/SKILL.md` Audit Mode to audit inline pasted drafts directly without attempting to open external paths outside the skill directory.
+
 ## 1.10.0 (2026-12-05)
 - Relocated the single canonical Prompting Reference Pack into `agent-plugin/skills/prompt-creator/references/pack/` and updated `skill-creator/SKILL.md` links to `../prompt-creator/references/pack/...`, making `agent-plugin/` self-contained and valid as-is with zero build-time `SKILL.md` link rewriting.
 - Synthesized `.antigravity-plugin/plugin.json` from `agent-plugin/plugin.json` + `meta.json` `antigravity` metadata and moved `assets/logo.svg` to the plugin authoring root, eliminating `overrides/`.

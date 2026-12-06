@@ -20,6 +20,9 @@ afterEach(() => {
 });
 
 const GIT_CHANNELS: ReadonlyArray<readonly [plugin: string, channel: string]> = [
+  ["copilot-code-review", "portable"],
+  ["copilot-code-review", "claude"],
+  ["copilot-code-review", "antigravity"],
   ["dockhand-gitops", "portable"],
   ["dockhand-gitops", "claude"],
   ["dockhand-gitops", "cursor"],
@@ -30,6 +33,8 @@ const GIT_CHANNELS: ReadonlyArray<readonly [plugin: string, channel: string]> = 
 ];
 
 const NPM_TARGETS: ReadonlyArray<readonly [plugin: string, target: string]> = [
+  ["copilot-code-review", "opencode.opencode.cli"],
+  ["copilot-code-review", "earendil.pi.package"],
   ["dockhand-gitops", "opencode.opencode.cli"],
   ["dockhand-gitops", "earendil.pi.package"],
   ["prompt-engineering", "opencode.opencode.cli"],
@@ -179,6 +184,7 @@ describe("full build, channel-split dist/out-npm, CycloneDX 1.6 SBOM, and market
       fs.readFileSync(path.join(sharedRoot, ".github/plugin/marketplace.json"), "utf8"),
     ) as { plugins: Array<{ name: string; source: string }> };
     expect(sharedCopilot.plugins.map((p) => ({ name: p.name, source: p.source }))).toEqual([
+      { name: "copilot-code-review", source: "./dist/copilot-code-review/portable" },
       { name: "dockhand-gitops", source: "./dist/dockhand-gitops/portable" },
       { name: "prompt-engineering", source: "./dist/prompt-engineering/portable" },
     ]);
@@ -187,6 +193,7 @@ describe("full build, channel-split dist/out-npm, CycloneDX 1.6 SBOM, and market
       fs.readFileSync(path.join(sharedRoot, ".claude-plugin/marketplace.json"), "utf8"),
     ) as { plugins: Array<{ name: string; source: string }> };
     expect(sharedClaude.plugins.map((p) => ({ name: p.name, source: p.source }))).toEqual([
+      { name: "copilot-code-review", source: "./dist/copilot-code-review/claude" },
       { name: "dockhand-gitops", source: "./dist/dockhand-gitops/claude" },
       { name: "prompt-engineering", source: "./dist/prompt-engineering/claude" },
     ]);
@@ -195,6 +202,7 @@ describe("full build, channel-split dist/out-npm, CycloneDX 1.6 SBOM, and market
       fs.readFileSync(path.join(sharedRoot, ".cursor-plugin/marketplace.json"), "utf8"),
     ) as { plugins: Array<{ name: string; source: string }> };
     expect(sharedCursor.plugins.map((p) => ({ name: p.name, source: p.source }))).toEqual([
+      { name: "copilot-code-review", source: "./dist/copilot-code-review/portable" },
       { name: "dockhand-gitops", source: "./dist/dockhand-gitops/cursor" },
       { name: "prompt-engineering", source: "./dist/prompt-engineering/portable" },
     ]);
@@ -209,6 +217,11 @@ describe("full build, channel-split dist/out-npm, CycloneDX 1.6 SBOM, and market
       }>;
     };
     expect(sharedCodex.plugins.map((p) => ({ name: p.name, source: p.source, policy: p.policy }))).toEqual([
+      {
+        name: "copilot-code-review",
+        source: { source: "local", path: "./dist/copilot-code-review/portable" },
+        policy: { installation: "AVAILABLE", authentication: "ON_FIRST_USE" },
+      },
       {
         name: "dockhand-gitops",
         source: { source: "local", path: "./dist/dockhand-gitops/portable" },
@@ -237,6 +250,13 @@ describe("full build, channel-split dist/out-npm, CycloneDX 1.6 SBOM, and market
         channelPath: e.channelPath,
       })),
     ).toEqual([
+      { plugin: "copilot-code-review", target: "anthropic.claude-code.cli", channelPath: "dist/copilot-code-review/claude" },
+      { plugin: "copilot-code-review", target: "anysphere.cursor.ide", channelPath: "dist/copilot-code-review/portable" },
+      { plugin: "copilot-code-review", target: "earendil.pi.package", channelPath: "out-npm/copilot-code-review/earendil.pi.package" },
+      { plugin: "copilot-code-review", target: "github.copilot.cli", channelPath: "dist/copilot-code-review/portable" },
+      { plugin: "copilot-code-review", target: "google.antigravity.app", channelPath: "dist/copilot-code-review/antigravity" },
+      { plugin: "copilot-code-review", target: "openai.codex.cli", channelPath: "dist/copilot-code-review/portable" },
+      { plugin: "copilot-code-review", target: "opencode.opencode.cli", channelPath: "out-npm/copilot-code-review/opencode.opencode.cli" },
       { plugin: "dockhand-gitops", target: "anthropic.claude-code.cli", channelPath: "dist/dockhand-gitops/claude" },
       { plugin: "dockhand-gitops", target: "anysphere.cursor.ide", channelPath: "dist/dockhand-gitops/cursor" },
       { plugin: "dockhand-gitops", target: "earendil.pi.package", channelPath: "out-npm/dockhand-gitops/earendil.pi.package" },

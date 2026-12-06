@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "copilot-code-review",
+  "displayName": "Copilot Code Review",
+  "version": "1.0.0",
+  "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Agent Plugin Marketplace Maintainers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "github-copilot",
+    "code-review",
+    "pull-request",
+    "copilot-instructions",
+    "gh-cli",
+    "rulesets"
+  ],
+  "suggestedPrompts": [
+    "Request a GitHub Copilot code review on my current pull request",
+    "Configure automatic GitHub Copilot code reviews and review effort for this repository",
+    "Create or audit .github/copilot-instructions.md and path-specific .instructions.md files for Copilot code review"
+  ]
+}

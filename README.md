@@ -13,8 +13,9 @@ Multi-harness Agent Plugins `1.0.0` monorepo that separates authoring source (`p
 
 | Plugin | Version | Description | Docs |
 | --- | --- | --- | --- |
-| `dockhand-gitops` | `1.1.0` | Multi-host GitOps Docker stack validation and confirmation-gated container lifecycle management via `mcp-dockhand`. | [plugins/dockhand-gitops/README.md](plugins/dockhand-gitops/README.md) |
-| `prompt-engineering` | `1.10.0` | Self-contained Prompting Reference Pack and progressive-disclosure `prompt-creator` & `skill-creator` skills for Claude, OpenAI GPT-6, Google Gemini, and open-weight models. | [plugins/prompt-engineering/README.md](plugins/prompt-engineering/README.md) |
+| `copilot-code-review` | `1.0.0` | Request GitHub Copilot online PR code reviews (`gh` CLI, REST API, UI, rulesets) and curate repository-level custom instructions for Copilot code review. | [plugins/copilot-code-review/README.md](plugins/copilot-code-review/README.md) |
+| `dockhand-gitops` | `1.1.1` | Multi-host GitOps Docker stack validation and confirmation-gated container lifecycle management via `mcp-dockhand`. | [plugins/dockhand-gitops/README.md](plugins/dockhand-gitops/README.md) |
+| `prompt-engineering` | `1.10.1` | Self-contained Prompting Reference Pack and progressive-disclosure `prompt-creator` & `skill-creator` skills for Claude, OpenAI GPT-6, Google Gemini, and open-weight models. | [plugins/prompt-engineering/README.md](plugins/prompt-engineering/README.md) |
 
 ## Installing Plugins
 

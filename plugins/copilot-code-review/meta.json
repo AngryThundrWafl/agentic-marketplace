@@ -1,0 +1,61 @@
+{
+  "$schema": "../../schemas/internal/meta.schema.json",
+  "targets": [
+    {
+      "id": "github.copilot.cli",
+      "minVersion": "1.0.0",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
+      "id": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
+      "id": "anysphere.cursor.ide",
+      "packageFormat": "agent-plugins-1.0"
+    },
+    {
+      "id": "anthropic.claude-code.cli",
+      "packageFormat": "claude-native"
+    },
+    {
+      "id": "google.antigravity.app",
+      "packageFormat": "antigravity-native"
+    },
+    {
+      "id": "opencode.opencode.cli",
+      "packageFormat": "opencode-native"
+    },
+    {
+      "id": "earendil.pi.package",
+      "packageFormat": "pi-package"
+    }
+  ],
+  "components": [
+    {
+      "id": "copilot-code-review:skill:copilot-code-review",
+      "source": "agent-plugin/skills/copilot-code-review/SKILL.md",
+      "optional": false,
+      "translations": {
+        "github.copilot.cli": "exact",
+        "openai.codex.cli": "exact",
+        "anysphere.cursor.ide": "exact",
+        "anthropic.claude-code.cli": "exact",
+        "google.antigravity.app": "exact",
+        "opencode.opencode.cli": "exact",
+        "earendil.pi.package": "exact"
+      }
+    }
+  ],
+  "secrets": [],
+  "antigravity": {
+    "displayName": "Copilot Code Review",
+    "logo": "assets/logo.svg",
+    "suggestedPrompts": [
+      "Request a GitHub Copilot code review on my current pull request",
+      "Configure automatic GitHub Copilot code reviews and review effort for this repository",
+      "Create or audit .github/copilot-instructions.md and path-specific .instructions.md files for Copilot code review"
+    ]
+  },
+  "reviewedAlternatives": []
+}

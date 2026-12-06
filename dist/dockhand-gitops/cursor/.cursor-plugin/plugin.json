@@ -1,6 +1,6 @@
 {
   "name": "dockhand-gitops",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand with read-only monitoring and confirmation-gated container lifecycle controls.",
   "author": {
     "name": "Rocky-Mountain-Devs"
