@@ -10,8 +10,8 @@
     {
       "name": "copilot-code-review",
       "source": "./dist/copilot-code-review/portable",
-      "version": "1.0.0",
-      "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review."
+      "version": "2.0.0",
+      "description": "Portable Agent Plugin for creating and auditing repository-curated custom instructions for GitHub Copilot code review."
     },
     {
       "name": "dockhand-gitops",

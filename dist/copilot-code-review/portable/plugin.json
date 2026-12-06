@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "copilot-code-review",
-  "version": "1.0.0",
-  "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review.",
+  "version": "2.0.0",
+  "description": "Portable Agent Plugin for creating and auditing repository-curated custom instructions for GitHub Copilot code review.",
   "author": {
     "name": "Agent Plugin Marketplace Maintainers"
   },
@@ -10,9 +10,8 @@
   "keywords": [
     "github-copilot",
     "code-review",
-    "pull-request",
+    "custom-instructions",
     "copilot-instructions",
-    "gh-cli",
-    "rulesets"
+    "instructions"
   ]
 }
