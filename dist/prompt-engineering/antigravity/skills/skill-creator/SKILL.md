@@ -2,7 +2,7 @@
 name: skill-creator
 description: Creates, refactors, and audits portable Agent Skills (SKILL.md, frontmatter, references, scripts) against the agentskills.io spec and Anthropic authoring best practices. Use when writing a new skill, restructuring an existing one, reviewing a skill or plugin for compliance, or fixing skill triggering.
 metadata:
-  version: "1.10.0"
+  version: "1.10.1"
 ---
 
 # Skill Creator
@@ -61,7 +61,7 @@ Load only the resources needed for the active task so startup and runtime contex
 
 ## Audit Mode
 
-When asked to audit or review existing skills, report before editing so the user stays in control of changes:
+When asked to audit or review existing skills, report before editing so the user stays in control of changes. When the user pastes a draft `SKILL.md` inline, audit the provided text directly without attempting to open external paths outside the skill directory:
 
 1. Grade every gate in [references/checklist.md](references/checklist.md) per skill using the exact literal labels `PASS`, `FAIL`, or `N/A` (e.g., `- **FAIL** (\`path:line\`) — ...`, `- **PASS** — ...`, `- **N/A** — ...`) rather than paraphrasing them into prose headings.
 2. Propose prioritized fixes grouped by file, noting any required version bump.

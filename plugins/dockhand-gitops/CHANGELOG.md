@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1 (2026-12-06)
+- Clarified `SKILL.md` anomaly reporting to state observed tool errors/causes directly while distinguishing unconfirmed deeper causes, and updated `dockhand-gitops.yaml` eval assertions to accept contraction phrasing (`couldn't find` / `can't find`).
+
 ## 1.1.0 (2026-12-05)
 - Consolidated the 4 hand-written MCP override files into a single declarative `mcp.spec.json` compiled across Claude Code, Cursor (`cursor-native` with `${env:VAR}`), Google Antigravity (`mcp_config.json`), OpenCode (`opencode.json`), and Pi (`extensions/mcp-servers.json`, now forwarding the 38-tool `enabledTools` allowlist and `timeoutSeconds: 60` to `pi-runtime.js`).
 - Synthesized `.antigravity-plugin/plugin.json` from `agent-plugin/plugin.json` + `meta.json` `antigravity` metadata and moved `assets/logo.svg` to the plugin authoring root, eliminating `overrides/`.
