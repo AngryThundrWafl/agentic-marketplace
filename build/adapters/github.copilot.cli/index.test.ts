@@ -127,6 +127,71 @@ describe("github.copilot.cli adapter", () => {
     expect("filtered-env-url" in mcp.mcpServers).toBe(false);
   });
 
+  it("prefers mcp.spec.json over a copied agent-plugin/mcp.json when both exist", async () => {
+    const dir = createTempPluginFixture(temp, {
+      prefix: "copilot-mcp-precedence-",
+      name: "copilot-mcp-precedence",
+      version: "1.0.0",
+      pluginJson: {
+        $schema: PLUGIN_SCHEMA_URL,
+        name: "copilot-mcp-precedence",
+        version: "1.0.0",
+      },
+      skills: [{ name: "demo", frontmatterLines: ["name: demo", "description: Demo skill."] }],
+      mcpJson: {
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          "portable-only": {
+            type: "stdio",
+            command: "node",
+            args: ["./legacy.js"],
+          },
+        },
+      },
+      mcpSpecJson: {
+        mcpServers: {
+          "spec-server": {
+            type: "streamable-http",
+            url: "https://mcp.example.com/mcp",
+          },
+        },
+      },
+      metaJson: {
+        targets: [{ id: "github.copilot.cli", packageFormat: "agent-plugins-1.0" }],
+        components: [
+          {
+            id: "copilot-mcp-precedence:skill:demo",
+            source: "agent-plugin/skills/demo/SKILL.md",
+            optional: false,
+            translations: { "github.copilot.cli": "exact" },
+          },
+          {
+            id: "copilot-mcp-precedence:mcp-server:spec-server",
+            source: "mcp.spec.json",
+            optional: false,
+            translations: { "github.copilot.cli": "exact" },
+          },
+        ],
+      },
+    });
+    const outDir = temp.makeTempDir("copilot-mcp-precedence-out-");
+
+    const adapter = new CopilotCliAdapter("working-tree", validators);
+    const plugin = normalizePlugin(dir, validators);
+    const plan = adapter.plan(plugin, plugin.targets[0]!, registry);
+    await adapter.emit(plan, dir, outDir);
+
+    const verifyRes = await adapter.verify(outDir);
+    expect(verifyRes.errors).toEqual([]);
+    expect(verifyRes.ok).toBe(true);
+
+    const mcp = JSON.parse(fs.readFileSync(path.join(outDir, "mcp.json"), "utf8")) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect("spec-server" in mcp.mcpServers).toBe(true);
+    expect("portable-only" in mcp.mcpServers).toBe(false);
+  });
+
   it("reports verifyTargetFiles errors for missing, malformed, and schema-invalid plugin.json", async () => {
     const adapter = new CopilotCliAdapter("working-tree", validators);
 

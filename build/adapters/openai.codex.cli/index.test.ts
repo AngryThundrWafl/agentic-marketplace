@@ -275,6 +275,69 @@ describe("openai.codex.cli adapter", () => {
     });
   });
 
+  it("prefers mcp.spec.json over a copied agent-plugin/mcp.json when both exist", async () => {
+    const dir = createTempPluginFixture(temp, {
+      prefix: "codex-mcp-precedence-",
+      name: "codex-mcp-precedence",
+      version: "1.0.0",
+      pluginJson: {
+        $schema: PLUGIN_SCHEMA_URL,
+        name: "codex-mcp-precedence",
+        version: "1.0.0",
+      },
+      skills: [{ name: "demo", frontmatterLines: ["name: demo", "description: Demo skill."] }],
+      mcpJson: {
+        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+        mcpServers: {
+          "portable-only": {
+            type: "stdio",
+            command: "node",
+            args: ["./legacy.js"],
+          },
+        },
+      },
+      mcpSpecJson: {
+        mcpServers: {
+          "spec-server": {
+            type: "streamable-http",
+            url: "https://mcp.example.com/mcp",
+          },
+        },
+      },
+      metaJson: {
+        targets: [{ id: "openai.codex.cli", packageFormat: "agent-plugins-1.0" }],
+        components: [
+          {
+            id: "codex-mcp-precedence:skill:demo",
+            source: "agent-plugin/skills/demo/SKILL.md",
+            optional: false,
+            translations: { "openai.codex.cli": "exact" },
+          },
+          {
+            id: "codex-mcp-precedence:mcp-server:spec-server",
+            source: "mcp.spec.json",
+            optional: false,
+            translations: { "openai.codex.cli": "exact" },
+          },
+        ],
+      },
+    });
+    const adapter = new CodexCliAdapter("working-tree", validators);
+    const plugin = normalizePlugin(dir, validators);
+    const outDir = temp.makeTempDir("codex-mcp-precedence-out-");
+    await adapter.emit(adapter.plan(plugin, plugin.targets[0]!, registry), dir, outDir);
+
+    const verifyRes = await adapter.verify(outDir);
+    expect(verifyRes.errors).toEqual([]);
+    expect(verifyRes.ok).toBe(true);
+
+    const mcp = JSON.parse(fs.readFileSync(path.join(outDir, "mcp.json"), "utf8")) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect("spec-server" in mcp.mcpServers).toBe(true);
+    expect("portable-only" in mcp.mcpServers).toBe(false);
+  });
+
   it("reports verifyTargetFiles errors for .codex-plugin/plugin.json and portable plugin.json", async () => {
     const adapter = new CodexCliAdapter("working-tree", validators);
 

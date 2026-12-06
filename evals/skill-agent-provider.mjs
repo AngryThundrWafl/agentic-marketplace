@@ -81,8 +81,16 @@ function readContainedFile(rootDir, relPath) {
   if (rel.startsWith("..") || path.isAbsolute(rel)) {
     return { error: `Path escapes directory: ${relPath}` };
   }
-  if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-    return { content: fs.readFileSync(resolved, "utf8") };
+  if (!fs.existsSync(resolved)) return null;
+  // Resolve symlinks at both ends so a link pointing outside the root is rejected
+  // before its contents are read.
+  const resolvedReal = fs.realpathSync(resolved);
+  const relReal = path.relative(fs.realpathSync(rootDir), resolvedReal);
+  if (relReal.startsWith("..") || path.isAbsolute(relReal)) {
+    return { error: `Path escapes directory: ${relPath}` };
+  }
+  if (fs.statSync(resolvedReal).isFile()) {
+    return { content: fs.readFileSync(resolvedReal, "utf8") };
   }
   return null;
 }
@@ -94,13 +102,18 @@ export function readContainedSkillFile(skillDir, relPath) {
   const direct = readContainedFile(skillDir, relPath);
   if (direct && !direct.error) return direct;
 
-  // Allow relative links within the parent skills/ directory (e.g. ../prompt-creator/references/pack/...)
-  const skillsRoot = path.dirname(skillDir);
+  // Allow relative links within the parent skills/ directory (e.g. ../prompt-creator/references/pack/...).
+  // Resolve both ends through symlinks so a sibling link cannot point outside the skills root.
+  const skillsRoot = fs.realpathSync(path.dirname(skillDir));
   const resolved = path.resolve(skillDir, relPath);
-  const relToSkills = path.relative(skillsRoot, resolved);
-  if (!relToSkills.startsWith("..") && !path.isAbsolute(relToSkills)) {
-    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-      return { content: fs.readFileSync(resolved, "utf8") };
+  if (fs.existsSync(resolved)) {
+    const resolvedReal = fs.realpathSync(resolved);
+    const relToSkills = path.relative(skillsRoot, resolvedReal);
+    if (relToSkills.startsWith("..") || path.isAbsolute(relToSkills)) {
+      return { error: `Path escapes directory: ${relPath}` };
+    }
+    if (fs.statSync(resolvedReal).isFile()) {
+      return { content: fs.readFileSync(resolvedReal, "utf8") };
     }
   }
 
@@ -174,7 +187,7 @@ export default class SkillAgentProvider {
       rawMaxTurns !== undefined && rawMaxTurns !== "" ? Number(rawMaxTurns) : DEFAULT_MAX_TURNS;
     const maxTurns =
       Number.isFinite(parsedMaxTurns) && parsedMaxTurns > 0
-        ? Math.floor(parsedMaxTurns)
+        ? Math.max(1, Math.floor(parsedMaxTurns))
         : DEFAULT_MAX_TURNS;
     const tempEnv = process.env.EVAL_TEMPERATURE ?? process.env.OPENAI_TEMPERATURE;
     const temperature =

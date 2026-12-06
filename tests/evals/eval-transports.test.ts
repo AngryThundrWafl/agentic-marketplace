@@ -530,6 +530,14 @@ describe("eval transports", () => {
     });
     expect(zeroTurnsRes.error).toMatch(/exhausted maxTurns \(6\)/i);
     expect(zeroTurnsRes.metadata.turns).toBe(6);
+
+    // Positive fractional budgets clamp to at least one turn instead of disabling the loop.
+    process.env.EVAL_MAX_TURNS = "0.5";
+    const fractionalTurnsRes = await defaultProvider.callApi("Audit", {
+      vars: { plugin: "prompt-engineering", skill: "skill-creator" },
+    });
+    expect(fractionalTurnsRes.error).toMatch(/exhausted maxTurns \(1\)/i);
+    expect(fractionalTurnsRes.metadata.turns).toBe(1);
     delete process.env.EVAL_MAX_TURNS;
 
     const limitedProvider = new SkillAgentProvider({
@@ -996,5 +1004,20 @@ describe("eval transports", () => {
     const sharedEscape = readContainedSkillFile(tmpSkillDir, "references/shared/../../secret.txt");
     expect(sharedEscape.content).toBeUndefined();
     expect(sharedEscape.error).toMatch(/Path escapes directory/i);
+
+    // Symlinks resolving outside the skill dir or sibling skills root must be rejected
+    // via realpath containment, never returning the linked file's contents.
+    fs.symlinkSync(path.join(tmpPluginDir, "secret.txt"), path.join(tmpSkillDir, "escape-link.md"));
+    const symlinkEscape = readContainedSkillFile(tmpSkillDir, "escape-link.md");
+    expect(symlinkEscape.content).toBeUndefined();
+    expect(symlinkEscape.error).toMatch(/Path escapes directory/i);
+
+    const siblingSkillDir = path.join(tmpPluginDir, "agent-plugin", "skills", "sibling-skill");
+    fs.mkdirSync(siblingSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(siblingSkillDir, "SKILL.md"), "---\nname: sibling-skill\n---\n# Sibling\n");
+    fs.symlinkSync(path.join(tmpPluginDir, "secret.txt"), path.join(siblingSkillDir, "link.md"));
+    const siblingSymlink = readContainedSkillFile(tmpSkillDir, "../sibling-skill/link.md");
+    expect(siblingSymlink.content).toBeUndefined();
+    expect(siblingSymlink.error).toMatch(/Path escapes directory/i);
   });
 });
