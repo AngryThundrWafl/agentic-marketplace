@@ -18,12 +18,12 @@ The repository uses a normalized internal representation (`build/model/`) to dec
 | `canonical/commands/` | Canonical command / prompt definitions | Translated, or omitted with a report |
 | `canonical/rules/` | Canonical reusable instructions | Translated, or omitted with a report |
 | `canonical/hooks/` | Hook definitions and supporting scripts | Translated only if the target has a verified equivalent; otherwise `unsupported` / `unsafe` |
-| `overrides/<target-id>/` | Per-plugin hand-written native overrides (only when canonical translation is insufficient) | Merged/emitted into `dist/<plugin>/<target>/` |
+| `overrides/<target-id>/` | Per-plugin hand-written native overrides (only when canonical translation is insufficient) | Merged/emitted into `dist/<plugin>/<channel>/` or `out-npm/<plugin>/<target>/` |
 | `build/adapters/<target>/` | Reusable target adapters + `permissions.md` matrices | Build-time translator; never shipped inside a plugin |
 | `meta.json` | Internal metadata: targets, optionality, budgets, secrets, translation declarations | **Never shipped in the portable package** |
 | `tests/` | Plugin-level and repo-level verification | Never shipped |
 | `capabilities/` | Versioned capability registry + evidence | Never shipped in a plugin |
-| `marketplaces/` & root `.*` catalogs | Committed unified catalog (`marketplaces/catalog.json`) and root harness marketplaces | Catalogs pointing to `dist/<plugin>/<target>/`, not plugin packages |
+| `marketplaces/` & root `.*` catalogs | Committed unified catalog (`marketplaces/catalog.json`) and root harness marketplaces | Catalogs pointing to `dist/<plugin>/<channel>/` (`out-npm/<plugin>/<target>/` for npm targets) |
 
 ---
 
@@ -54,7 +54,7 @@ Capability resolution   Dependency analysis
                  |                   partial / unsupported / unsafe
                  v
           Target emission          — build/adapters/<target>/ + overrides/<target>/
-                 |                   emitted to dist/<plugin>/<target>/
+                 |                   emitted to dist/<plugin>/<channel>/ & out-npm/<plugin>/<target>/
                  v
           Package assembly         — portable root validated verbatim; target root assembled
                  |
@@ -70,7 +70,7 @@ Capability resolution   Dependency analysis
 
 Each stage MUST produce a machine-readable result and MUST NOT proceed past a gate on a security failure (`unsafe`, secrets found, path escape). A stage that only logs a warning for a security failure is a defect.
 
-**Staleness and reproducibility check:** package assembly MUST compare a content hash of all inputs (`agent-plugin/`, `canonical/`, `overrides/<target>/`, `meta.json`, adapter version, capability-registry commit, lockfile) against the hash recorded in `dist/<plugin>/<target>/manifest.json`. If inputs changed and the artifact did not, the build fails as stale. If the artifact changed and inputs did not, the build fails as non-reproducible.
+**Staleness and reproducibility check:** release-bundle assembly (`pnpm build:release-bundle`) MUST record a content hash of all inputs (`agent-plugin/`, `canonical/`, `overrides/<target>/`, `meta.json`, adapter version, capability-registry commit, lockfile) and output hashes in `manifest.json` (`check:hash-bumps` also supports non-manifest working trees under `dist/`). If inputs changed and the artifact did not, the build fails as stale. If the artifact changed and inputs did not, the build fails as non-reproducible.
 
 ---
 
@@ -104,7 +104,7 @@ Each target translation produces a structured result per component (`exact`, `eq
 
 An adapter MUST NOT report success merely because it generated syntactically valid files.
 
-Every generated target artifact MUST include a machine-readable compatibility report in `dist/<plugin>/<target>/compatibility.json` **and** a human-readable `COMPATIBILITY.md` alongside it, validated against `schemas/internal/compatibility.schema.json`.
+Every release-bundle target artifact (`pnpm build:release-bundle` / `emitReleaseMetadata: true`) MUST include a machine-readable compatibility report in `compatibility.json` **and** a human-readable `COMPATIBILITY.md` alongside it, validated against `schemas/internal/compatibility.schema.json`. Lean working-tree builds (`pnpm build`) omit these metadata files from committed `dist/` channels while still validating compatibility plans and generating `marketplaces/catalog.json`.
 
 The report MUST identify, per component:
 
@@ -155,6 +155,6 @@ All repo-internal metadata lives in `plugins/<plugin-name>/meta.json`, validated
 Rules:
 
 - Every canonical component and override MUST be listed. An unlisted component is not built for any target.
-- When a target supports multiple package formats (e.g. portable `agent-plugins-1.0` vs native `.cursor-plugin` or `.claude-plugin`), `targets[].packageFormat` MUST declare which format `dist/<plugin>/<target>/` emits so the two formats are never mixed in one output root.
+- When a target supports multiple package formats (e.g. portable `agent-plugins-1.0` vs native `.cursor-plugin` or `.claude-plugin`), `targets[].packageFormat` MUST declare which format the target channel emits so the two formats are never mixed in one output root.
 - Every `partial` / `unsupported` / `unsafe` outcome MUST be declared in `meta.json` *before* the build runs, or the build MUST fail.
 - `reviewedAlternatives` holds the ADR reference, named reviewer, date, and exact alternative for any security-relevant alternative.

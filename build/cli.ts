@@ -31,6 +31,7 @@ export interface FullBuildOptions {
   releaseRefs?: Record<string, string>;
   preserveExistingReleaseRefs?: boolean;
   emitReleaseMetadata?: boolean;
+  referenceNow?: Date;
 }
 
 export function resolveChannelSubdir(target: TargetConfig): string {
@@ -62,7 +63,7 @@ function toRelativeCatalogSource(catalogRootDir: string, outDir: string): string
 
 export async function runFullBuild(repoRoot = REPO_ROOT, options: FullBuildOptions = {}): Promise<void> {
   const validators = loadPluginValidators(repoRoot);
-  const registry = loadCapabilityRegistry(repoRoot, validators.capability);
+  const registry = loadCapabilityRegistry(repoRoot, validators.capability, options.referenceNow);
   if (registry.staleEvidence.length > 0) {
     const staleNames = registry.staleEvidence.map((e) => `${e.targetId}:${e.featureId}`).join(", ");
     console.warn(`WARNING: Stale capability evidence (> 90 days): ${staleNames}`);

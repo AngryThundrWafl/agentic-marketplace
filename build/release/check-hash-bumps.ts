@@ -54,6 +54,7 @@ function collectManifests(rootDir: string): Map<string, ContentHashManifest> {
       if (!targetEntry.isDirectory()) continue;
       const targetDir = path.join(pluginDir, targetEntry.name);
       const manifestPath = path.join(targetDir, "manifest.json");
+      const dirKey = `${pluginEntry.name}/${targetEntry.name}`;
       if (fs.existsSync(manifestPath)) {
         let manifest: ContentHashManifest;
         try {
@@ -62,9 +63,9 @@ function collectManifests(rootDir: string): Map<string, ContentHashManifest> {
           const reason = err instanceof Error ? err.message : String(err);
           throw new Error(`Malformed manifest JSON at ${manifestPath}: ${reason}`);
         }
-        result.set(`${manifest.plugin}/${manifest.target}`, manifest);
+        result.set(dirKey, manifest);
       } else {
-        result.set(`${pluginEntry.name}/${targetEntry.name}`, {
+        result.set(dirKey, {
           plugin: pluginEntry.name,
           version: readChannelVersion(targetDir),
           target: targetEntry.name,

@@ -8,6 +8,12 @@ import { getTransport, resolveProviderName } from "./transports/index.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
+// Default turn budget for the mocked agent loop. Each turn is one model call and
+// the final assistant answer consumes a turn, so sequential flows (tool error →
+// retry → answer, or reference load → multiple MCP queries → answer) need
+// headroom beyond the bare minimum. Override via config.maxTurns or EVAL_MAX_TURNS.
+const DEFAULT_MAX_TURNS = 6;
+
 const READ_SKILL_TOOL = {
   name: "read_skill_file",
   description:
@@ -163,7 +169,13 @@ export default class SkillAgentProvider {
     const mcpToolNames = new Set();
     const mcpSession = await openPluginMcpSession(pluginName, vars);
 
-    const maxTurns = Number(this.config.maxTurns ?? process.env.EVAL_MAX_TURNS ?? 12);
+    const rawMaxTurns = this.config.maxTurns ?? process.env.EVAL_MAX_TURNS;
+    const parsedMaxTurns =
+      rawMaxTurns !== undefined && rawMaxTurns !== "" ? Number(rawMaxTurns) : DEFAULT_MAX_TURNS;
+    const maxTurns =
+      Number.isFinite(parsedMaxTurns) && parsedMaxTurns > 0
+        ? Math.floor(parsedMaxTurns)
+        : DEFAULT_MAX_TURNS;
     const tempEnv = process.env.EVAL_TEMPERATURE ?? process.env.OPENAI_TEMPERATURE;
     const temperature =
       typeof this.config.temperature === "number"

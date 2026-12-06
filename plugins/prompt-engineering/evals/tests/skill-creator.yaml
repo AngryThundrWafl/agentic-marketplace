@@ -15,8 +15,8 @@
       value: |
         const filesRead = context.providerResponse?.metadata?.filesRead || [];
         const loadedChecklist = filesRead.some((f) => f.includes("references/checklist.md"));
-        const hasGrades = /\bPASS\b|\bFAIL\b/.test(output);
-        return loadedChecklist && hasGrades;
+        const hasFail = /\bFAIL\b/.test(output);
+        return loadedChecklist && hasFail;
     - type: llm-rubric
       value: "The audit reports findings without editing files, uses PASS/FAIL/N/A grading, and identifies the invalid underscore in name (`bad_skill`), the colon-space and relative path in description, and the aggressive `CRITICAL: You MUST` phrasing."
 

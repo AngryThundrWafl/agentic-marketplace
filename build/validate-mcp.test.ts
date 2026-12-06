@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateMcpFile } from "./validate-mcp.ts";
-import { validatePluginDir } from "./validate-plugins.ts";
 import { createTempDirTracker, getTestValidators } from "../tests/helpers/test-utils.ts";
 
 const validators = getTestValidators();
@@ -12,70 +11,51 @@ afterEach(() => {
   temp.cleanup();
 });
 
-function createTempMcpPlugin(name: string, mcpJson: Record<string, unknown>): string {
-  const dir = temp.makeTempDir(`phase2-${name}-`);
+const MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 
-  fs.mkdirSync(path.join(dir, "agent-plugin/skills/default"), { recursive: true });
-  fs.writeFileSync(
-    path.join(dir, "agent-plugin/plugin.json"),
-    JSON.stringify({
-      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-      name,
-      version: "1.0.0",
-    }),
-  );
-  fs.writeFileSync(
-    path.join(dir, "agent-plugin/skills/default/SKILL.md"),
-    "---\nname: default\ndescription: Default valid skill.\n---\n\n# Default\n",
-  );
-  fs.writeFileSync(path.join(dir, "agent-plugin/mcp.json"), JSON.stringify(mcpJson));
-  fs.writeFileSync(
-    path.join(dir, "meta.json"),
-    JSON.stringify({
-      targets: [{ id: "github.copilot.cli", packageFormat: "agent-plugins-1.0" }],
-      components: [
-        {
-          id: `${name}:skill:default`,
-          source: "agent-plugin/skills/default/SKILL.md",
-          optional: false,
-          translations: { "github.copilot.cli": "exact" },
-        },
-      ],
-    }),
-  );
-
-  return dir;
+function writeTempMcpJson(
+  prefix: string,
+  content: Record<string, unknown> | string,
+  fileName = "mcp.json",
+): { rootDir: string; mcpPath: string } {
+  const rootDir = temp.makeTempDir(`mcp-${prefix}-`);
+  const mcpPath = path.join(rootDir, fileName);
+  fs.writeFileSync(mcpPath, typeof content === "string" ? content : JSON.stringify(content));
+  return { rootDir, mcpPath };
 }
 
 describe("MCP validation", () => {
   it("rejects non-loopback plain HTTP MCP endpoints", () => {
-    const dir = createTempMcpPlugin("mcp-http-remote", {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    const { rootDir, mcpPath } = writeTempMcpJson("http-remote", {
+      $schema: MCP_SCHEMA,
       mcpServers: {
         remote: { type: "streamable-http", url: "http://example.com/mcp" },
       },
     });
-    const res = validatePluginDir(dir, validators);
-    expect(res.ok).toBe(false);
-    expect(res.issues.some((i) => i.code === "MCP_INSECURE_HTTP")).toBe(true);
+    const res = validateMcpFile("mcp-http-remote", mcpPath, rootDir, validators.mcp);
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults[0]?.ok).toBe(false);
+    expect(res.serverResults[0]?.issues.some((i) => i.code === "MCP_INSECURE_HTTP")).toBe(true);
   });
 
-  it("allows loopback HTTP MCP endpoints (localhost and 127.0.0.1)", () => {
-    const dir = createTempMcpPlugin("mcp-http-loopback", {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  it("allows loopback HTTP MCP endpoints (localhost, 127.0.0.1, and [::1])", () => {
+    const { rootDir, mcpPath } = writeTempMcpJson("http-loopback", {
+      $schema: MCP_SCHEMA,
       mcpServers: {
         local1: { type: "streamable-http", url: "http://localhost:3000/mcp" },
         local2: { type: "streamable-http", url: "http://127.0.0.1:8080/mcp" },
+        local3: { type: "streamable-http", url: "http://[::1]:9090/mcp" },
       },
     });
-    const res = validatePluginDir(dir, validators);
-    expect(res.issues).toEqual([]);
-    expect(res.ok).toBe(true);
+    const res = validateMcpFile("mcp-http-loopback", mcpPath, rootDir, validators.mcp);
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults).toHaveLength(3);
+    expect(res.serverResults.every((s) => s.ok && s.issues.length === 0)).toBe(true);
   });
 
   it("rejects duplicate HTTP header names differing only in case", () => {
-    const dir = createTempMcpPlugin("mcp-dup-headers", {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    const { rootDir, mcpPath } = writeTempMcpJson("dup-headers", {
+      $schema: MCP_SCHEMA,
       mcpServers: {
         api: {
           type: "streamable-http",
@@ -87,14 +67,15 @@ describe("MCP validation", () => {
         },
       },
     });
-    const res = validatePluginDir(dir, validators);
-    expect(res.ok).toBe(false);
-    expect(res.issues.some((i) => i.code === "MCP_DUPLICATE_HEADER")).toBe(true);
+    const res = validateMcpFile("mcp-dup-headers", mcpPath, rootDir, validators.mcp);
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults[0]?.ok).toBe(false);
+    expect(res.serverResults[0]?.issues.some((i) => i.code === "MCP_DUPLICATE_HEADER")).toBe(true);
   });
 
   it("rejects stdio commands containing shell command strings", () => {
-    const dir = createTempMcpPlugin("mcp-stdio-shell", {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    const { rootDir, mcpPath } = writeTempMcpJson("stdio-shell", {
+      $schema: MCP_SCHEMA,
       mcpServers: {
         runner: {
           type: "stdio",
@@ -102,9 +83,95 @@ describe("MCP validation", () => {
         },
       },
     });
-    const res = validatePluginDir(dir, validators);
-    expect(res.ok).toBe(false);
-    expect(res.issues.some((i) => i.code === "MCP_STDIO_SHELL_COMMAND")).toBe(true);
+    const res = validateMcpFile("mcp-stdio-shell", mcpPath, rootDir, validators.mcp);
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults[0]?.ok).toBe(false);
+    expect(res.serverResults[0]?.issues.some((i) => i.code === "MCP_STDIO_SHELL_COMMAND")).toBe(true);
+  });
+
+  it("reports MCP_JSON_PARSE_ERROR, MCP_SCHEMA_INVALID, and MCP_SERVER_INVALID", () => {
+    const parseErr = writeTempMcpJson("parse-err", "{ bad json");
+    const parseRes = validateMcpFile("bad-json", parseErr.mcpPath, parseErr.rootDir, validators.mcp);
+    expect(parseRes.fileIssues.some((i) => i.code === "MCP_JSON_PARSE_ERROR")).toBe(true);
+    expect(parseRes.serverResults).toEqual([]);
+
+    const schemaErr = writeTempMcpJson("schema-err", {
+      $schema: MCP_SCHEMA,
+      extraField: true,
+      mcpServers: {},
+    });
+    const schemaRes = validateMcpFile("bad-schema", schemaErr.mcpPath, schemaErr.rootDir, validators.mcp);
+    expect(schemaRes.fileIssues.some((i) => i.code === "MCP_SCHEMA_INVALID")).toBe(true);
+
+    const serverErr = writeTempMcpJson("server-err", {
+      $schema: MCP_SCHEMA,
+      mcpServers: {
+        broken: "not-an-object",
+      },
+    });
+    const serverRes = validateMcpFile("bad-server", serverErr.mcpPath, serverErr.rootDir, validators.mcp);
+    expect(serverRes.fileIssues.some((i) => i.code === "MCP_SCHEMA_INVALID")).toBe(true);
+    expect(serverRes.serverResults[0]?.ok).toBe(false);
+    expect(serverRes.serverResults[0]?.issues.some((i) => i.code === "MCP_SERVER_INVALID")).toBe(true);
+  });
+
+  it("rejects command and cwd path traversal (.. and absolute paths) while allowing cwd=${PLUGIN_ROOT}", () => {
+    const { rootDir, mcpPath } = writeTempMcpJson("path-checks", {
+      $schema: MCP_SCHEMA,
+      mcpServers: {
+        "cmd-rel-escape": { type: "stdio", command: "../outside.sh" },
+        "cmd-abs": { type: "stdio", command: "/usr/local/bin/server" },
+        "cwd-rel-escape": { type: "stdio", command: "node", cwd: "./../../outside" },
+        "cwd-root-escape": { type: "stdio", command: "node", cwd: "${PLUGIN_ROOT}/../outside" },
+        "cwd-plugin-root": { type: "stdio", command: "node", cwd: "${PLUGIN_ROOT}" },
+      },
+    });
+
+    const res = validateMcpFile("path-demo", mcpPath, rootDir, validators.mcp);
+    const byId = new Map(res.serverResults.map((s) => [s.componentId, s]));
+
+    for (const key of ["cmd-rel-escape", "cmd-abs", "cwd-rel-escape", "cwd-root-escape"]) {
+      const server = byId.get(`path-demo:mcp-server:${key}`);
+      expect(server?.ok).toBe(false);
+      expect(server?.issues.some((i) => i.code === "MCP_PATH_ESCAPE")).toBe(true);
+    }
+
+    const pluginRootCwd = byId.get("path-demo:mcp-server:cwd-plugin-root");
+    expect(pluginRootCwd?.ok).toBe(true);
+    expect(pluginRootCwd?.issues).toEqual([]);
+  });
+
+  it("validates sse transport and rejects whole-URL ${VAR} placeholders in portable mcp.json", () => {
+    const { rootDir, mcpPath } = writeTempMcpJson("sse-and-placeholder", {
+      $schema: MCP_SCHEMA,
+      mcpServers: {
+        "sse-ok": {
+          type: "sse",
+          url: "https://sse.example.com/events",
+          headers: { Authorization: "Bearer ${SSE_TOKEN}" },
+        },
+        "sse-insecure": {
+          type: "sse",
+          url: "http://sse.example.com/events",
+        },
+        "whole-var-disallowed": {
+          type: "streamable-http",
+          url: "${DOCKHAND_MCP_URL}",
+        },
+      },
+    });
+
+    const res = validateMcpFile("sse-demo", mcpPath, rootDir, validators.mcp);
+    expect(res.fileIssues).toEqual([]);
+    expect(res.serverResults.find((s) => s.componentId === "sse-demo:mcp-server:sse-ok")?.ok).toBe(true);
+
+    const sseInsecure = res.serverResults.find((s) => s.componentId === "sse-demo:mcp-server:sse-insecure");
+    expect(sseInsecure?.ok).toBe(false);
+    expect(sseInsecure?.issues.some((i) => i.code === "MCP_INSECURE_HTTP")).toBe(true);
+
+    const wholeVar = res.serverResults.find((s) => s.componentId === "sse-demo:mcp-server:whole-var-disallowed");
+    expect(wholeVar?.ok).toBe(false);
+    expect(wholeVar?.issues.some((i) => i.code === "MCP_INVALID_URL")).toBe(true);
   });
 
   it("rejects ${PLUGIN_ROOT}/... symlink escapes for stdio command and cwd in validateMcpFile", () => {
@@ -112,8 +179,8 @@ describe("MCP validation", () => {
     const outsideBin = path.join(outsideDir, "runner.sh");
     fs.writeFileSync(outsideBin, "#!/bin/sh\necho hi\n");
 
-    const dir = createTempMcpPlugin("mcp-symlink-escape", {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    const { rootDir, mcpPath } = writeTempMcpJson("symlink-escape", {
+      $schema: MCP_SCHEMA,
       mcpServers: {
         "cmd-escape": {
           type: "stdio",
@@ -128,15 +195,14 @@ describe("MCP validation", () => {
       },
     });
 
-    const portableRoot = path.join(dir, "agent-plugin");
-    fs.mkdirSync(path.join(portableRoot, "bin"), { recursive: true });
-    fs.symlinkSync(outsideBin, path.join(portableRoot, "bin/runner.sh"));
-    fs.symlinkSync(outsideDir, path.join(portableRoot, "work"));
+    fs.mkdirSync(path.join(rootDir, "bin"), { recursive: true });
+    fs.symlinkSync(outsideBin, path.join(rootDir, "bin/runner.sh"));
+    fs.symlinkSync(outsideDir, path.join(rootDir, "work"));
 
     const res = validateMcpFile(
       "mcp-symlink-escape",
-      path.join(portableRoot, "mcp.json"),
-      portableRoot,
+      mcpPath,
+      rootDir,
       validators.mcp,
     );
     const cmdServer = res.serverResults.find((s) => s.componentId === "mcp-symlink-escape:mcp-server:cmd-escape");
@@ -149,20 +215,19 @@ describe("MCP validation", () => {
   });
 
   it("allows whole-URL placeholders in mcp.spec.json while rejecting partial insecure HTTP URLs", () => {
-    const dir = temp.makeTempDir("mcp-spec-url-");
-    const specPath = path.join(dir, "mcp.spec.json");
-    fs.writeFileSync(
-      specPath,
-      JSON.stringify({
+    const { rootDir, mcpPath } = writeTempMcpJson(
+      "spec-url",
+      {
         mcpServers: {
           "whole-var": { type: "streamable-http", url: "${DOCKHAND_MCP_URL}" },
           "https-partial": { type: "streamable-http", url: "https://example.com/${MCP_PATH}" },
           "insecure-partial": { type: "streamable-http", url: "http://remote.example.com/${MCP_PATH}" },
         },
-      }),
+      },
+      "mcp.spec.json",
     );
 
-    const res = validateMcpFile("spec-demo", specPath, dir, validators.mcpSpec, {
+    const res = validateMcpFile("spec-demo", mcpPath, rootDir, validators.mcpSpec, {
       allowEnvUrlPlaceholders: true,
     });
     expect(res.fileIssues).toEqual([]);

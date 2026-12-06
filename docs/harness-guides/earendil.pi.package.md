@@ -5,7 +5,7 @@
 ## Table of Contents
 
 - [1. Identity & Standing](#1-identity--standing)
-- [2. Emitted `dist/` Layout & Manifest](#2-emitted-dist-layout--manifest)
+- [2. Emitted `out-npm/` Layout & Manifest](#2-emitted-out-npm-layout--manifest)
 - [3. Component & Override Guide](#3-component--override-guide)
 - [4. Variables, Secrets & Permissions](#4-variables-secrets--permissions)
 - [5. Local Validation & Deployment](#5-local-validation--deployment)
@@ -38,27 +38,23 @@
 
 ---
 
-## 2. Emitted `dist/` Layout & Manifest
+## 2. Emitted `out-npm/` Layout & Manifest
 
-`PiPackageAdapter.emitTargetFiles()` copies `agent-plugin/skills/`, copies `overrides/earendil.pi.package/`, generates or bundles `extensions/` MCP runtime artifacts, writes `package.json`, and copies `README.md`, `LICENSE`, and `CHANGELOG.md`.
+`PiPackageAdapter.emitTargetFiles()` copies `agent-plugin/skills/`, copies `overrides/earendil.pi.package/`, generates or bundles `extensions/` MCP runtime artifacts from `mcp.spec.json` / `agent-plugin/mcp.json`, writes `package.json`, and copies `README.md`, `LICENSE`, and `CHANGELOG.md` into gitignored `out-npm/<plugin>/earendil.pi.package/`.
 
 ```text
-dist/<plugin>/earendil.pi.package/
+out-npm/<plugin>/earendil.pi.package/
 ├── package.json                  # Generated npm + Pi package manifest
 ├── skills/<skill-name>/SKILL.md  # From agent-plugin/skills/ (+ materialized sharedReferences)
 ├── references/<sharedDir>/       # Optional: when meta.json sharedReferences sets sharedDir
-├── extensions/                   # Present if overrides/.../extensions/ or mcp.json exists
-│   ├── index.js                  # Override entrypoint OR auto-generated from mcp.json
+├── extensions/                   # Present if overrides/.../extensions/, mcp.spec.json, or mcp.json exists
+│   ├── index.js                  # Override entrypoint OR auto-generated from mcp.spec.json / mcp.json
 │   ├── mcp-runtime.js            # Copied from build/mcp/pi-runtime.js whenever extensions/ exists
-│   └── mcp-servers.json          # Generated from mcp.json when index.js is auto-generated
-├── README.md / LICENSE / CHANGELOG.md
-├── compatibility.json            # Generated compatibility & loss report
-├── COMPATIBILITY.md              # Human-readable compatibility report
-├── manifest.json                 # Input/output SHA-256 content-hash manifest
-├── bom.cdx.json                  # CycloneDX 1.6 JSON SBOM
-├── SHA256SUMS                    # Sorted SHA-256 checksums
-└── provenance.json               # Build + lockfile + Sigstore verify command
+│   └── mcp-servers.json          # Generated when index.js is auto-generated
+└── README.md / LICENSE / CHANGELOG.md
 ```
+
+Release metadata (`compatibility.json`, `COMPATIBILITY.md`, `manifest.json`, `bom.cdx.json`, `SHA256SUMS`, `provenance.json`) is emitted when running `corepack pnpm build:release-bundle`.
 
 ### Manifest Rules (`package.json`)
 
@@ -86,9 +82,9 @@ When creating a plugin targeting `earendil.pi.package`:
    - When `agent-plugin/mcp.json` exists and no override `extensions/index.js` exists, `emitTargetMcpArtifacts()` writes `extensions/mcp-servers.json`, copies `extensions/mcp-runtime.js`, and generates `extensions/index.js`.
    - `pi-runtime.js` validates `stdio` and remote URLs/headers, interpolates `${VAR}`, forwards `description`/`exposure`/`timeoutSeconds`/`enabledTools`/`disabledTools`, and skips individual servers that fail validation or lack required env vars (fail-closed per server).
 4. **Canonical components & extensions:** `PiPackageAdapter` does not translate `canonical/{agents,commands,rules,hooks}/`. Custom `ExtensionAPI` code goes in `overrides/earendil.pi.package/extensions/` (and triggers automatic `pi.extensions: ["./extensions"]` registration).
-5. **Existing overrides & when overrides are required:**
-   - [dockhand-gitops/extensions/index.js](../../plugins/dockhand-gitops/overrides/earendil.pi.package/extensions/index.js) registers the `dockhand` `streamable-http` MCP server via `registerDeclaredMcpServers()` because `dockhand-gitops` omits `agent-plugin/mcp.json` (`${DOCKHAND_MCP_URL}` / `${DOCKHAND_MCP_AUTH_TOKEN}`). `prompt-engineering` has no override.
-   - Use `overrides/earendil.pi.package/extensions/` whenever MCP URLs need `${VAR}` placeholders or custom Pi extension hooks/tools are required, and list every override file in `meta.json`.
+5. **Existing specs & when overrides are required:**
+   - `dockhand-gitops` compiles `extensions/index.js`, `extensions/mcp-runtime.js`, and `extensions/mcp-servers.json` (with `${DOCKHAND_MCP_URL}`, `${DOCKHAND_MCP_AUTH_TOKEN}`, `timeoutSeconds: 60`, and the 38-tool `enabledTools` allowlist) directly from [mcp.spec.json](../../plugins/dockhand-gitops/mcp.spec.json). `prompt-engineering` has no MCP servers or overrides.
+   - Use `overrides/earendil.pi.package/extensions/` only when custom Pi `ExtensionAPI` tools/hooks beyond declarative MCP in `mcp.spec.json` are required, and list every override file in `meta.json`.
 
 ---
 
@@ -117,22 +113,22 @@ When creating a plugin targeting `earendil.pi.package`:
   corepack pnpm test tests/integration/cli-behavioral.test.ts
   corepack pnpm release-gate
   ```
-- **Isolated Pi verification from `dist/` (`AGENTS.md`):** Use `PI_CODING_AGENT_DIR=/tmp/pi-test` (with copied model/auth files and `"packages": []` in `settings.json`):
+- **Isolated Pi verification from `out-npm/` (`AGENTS.md`):** Use `PI_CODING_AGENT_DIR=/tmp/pi-test` (with copied model/auth files and `"packages": []` in `settings.json`):
   ```bash
-  PI_CODING_AGENT_DIR=/tmp/pi-test pi install ./dist/dockhand-gitops/earendil.pi.package
+  PI_CODING_AGENT_DIR=/tmp/pi-test pi install ./out-npm/dockhand-gitops/earendil.pi.package
   DOCKHAND_MCP_URL="https://example.invalid/mcp" DOCKHAND_MCP_AUTH_TOKEN="test-token" \
     PI_CODING_AGENT_DIR=/tmp/pi-test pi -p --no-session --no-mcp --mode json "Reply OK"
   ```
 - **Marketplace & distribution:**
-  - Included in `marketplaces/catalog.json` ([catalog.ts](../../build/release/catalog.ts)); excluded from root harness catalogs (`.github/plugin/`, `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`).
+  - Included in `marketplaces/catalog.json` (`channelPath: "out-npm/<plugin>/earendil.pi.package"`, [catalog.ts](../../build/release/catalog.ts)); excluded from root harness catalogs (`.github/plugin/`, `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`).
   - Published to npm (`NPM_TARGETS` in [publish.ts](../../build/publish.ts)) as `@angrythundrwafl/<plugin>`: preview via `corepack pnpm publish:npm -- --dry-run` or automated OIDC Trusted Publishing via [publish-npm.yml](../../.github/workflows/publish-npm.yml) and [release-plugin.yml](../../.github/workflows/release-plugin.yml). Also installable directly via `pi install <path>` or git URL (`repository` field).
 
 ---
 
 ## 6. Quirks & `unverified` Gaps
 
-1. **Shallow CI behavioral testing:** `tests/integration/cli-behavioral.test.ts` only tests `pi install` and `pi list`; it does not invoke `pi -p` to test skill activation, `extensions/index.js` loading, MCP tool calls, `enabledTools`/`disabledTools` filtering, or `--tools`/`--exclude-tools` permission enforcement.
+1. **Offline CLI vs. live LLM checks:** `tests/integration/cli-behavioral.test.ts` verifies `pi install`, `pi list`, and dynamic loading/invocation of `extensions/index.js` (missing vs. present `DOCKHAND_MCP_*` env vars), while live `pi -p` skill activation and `--tools`/`--exclude-tools` permission enforcement remain unexercised in CI.
 2. **Hardcoded `package.json` `files` and `pi.*` keys:** `PiPackageAdapter` only publishes `skills`, `references`, `extensions`, and root docs (`README.md`, `LICENSE`, `CHANGELOG.md`), and only populates `pi.skills` and `pi.extensions`—files under `prompts/` or `themes/` would not be published or registered.
-3. **Unconditional `mcp-runtime.js` copy:** When `overrides/earendil.pi.package/extensions/` exists without `agent-plugin/mcp.json`, `PiPackageAdapter` always copies `extensions/mcp-runtime.js` even for non-MCP extensions.
+3. **Unconditional `mcp-runtime.js` copy:** When `overrides/earendil.pi.package/extensions/` exists without `agent-plugin/mcp.json` or `mcp.spec.json`, `PiPackageAdapter` always copies `extensions/mcp-runtime.js` even for non-MCP extensions.
 4. **No automated peer/bundled dependency emission:** Unlike [harnesses.md](../harnesses.md) §4.4 guidance on `@earendil-works/*` peer dependencies vs bundled `node_modules`, `PiPackageAdapter` emits neither (`pi-runtime.js` uses Node built-ins only).
-5. **Evidence `testReference` drift & `unknown` dimensions:** `capabilities/evidence/earendil.pi.package.json` cites a nonexistent `tests/opencode-and-pi-adapters.test.ts` (actual tests are [index.test.ts](../../build/adapters/earendil.pi.package/index.test.ts), [mcp.test.ts](../../build/mcp/mcp.test.ts), and [cli-behavioral.test.ts](../../tests/integration/cli-behavioral.test.ts)). `pluginRootExpansion`, `agents`, `commands`, `rules`, and `hooks` remain `unknown`.
+5. **Remaining `unknown` dimensions:** `pluginRootExpansion`, `agents`, `commands`, `rules`, and `hooks` remain `unknown`.

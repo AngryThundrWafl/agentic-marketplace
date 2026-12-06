@@ -183,7 +183,15 @@
     },
     "logs": [
       "2026-11-30T03:55:00Z WARN healthcheck failed: upstream timeout on :8080"
-    ]
+    ],
+    "logsByContainer": {
+      "traefik": [
+        "2026-11-30T03:55:00Z WARN healthcheck failed: upstream timeout on :8080"
+      ],
+      "api": [
+        "2026-11-30T03:54:00Z INFO api listening on :8080"
+      ]
+    }
   },
   "behaviors": {
     "get_server_info": { "statePath": "serverInfo" },

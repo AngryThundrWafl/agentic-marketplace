@@ -40,13 +40,13 @@
 
 ## 2. Emitted `dist/` Layout & Manifest
 
-`ClaudeCodeCliAdapter.emitTargetFiles()` generates `.claude-plugin/plugin.json`, copies skills, runs `emitCanonicalForClaude()`, applies `overrides/anthropic.claude-code.cli/`, translates `agent-plugin/mcp.json` (if no `.mcp.json` override exists), and copies `README.md` and `LICENSE`.
+`ClaudeCodeCliAdapter.emitTargetFiles()` generates `.claude-plugin/plugin.json`, copies skills, runs `emitCanonicalForClaude()`, applies `overrides/anthropic.claude-code.cli/`, translates `mcp.spec.json` / `agent-plugin/mcp.json` (if no `.mcp.json` override exists), and copies `README.md` and `LICENSE` into `dist/<plugin>/claude/`.
 
 ```text
-dist/<plugin>/anthropic.claude-code.cli/
+dist/<plugin>/claude/
 ├── .claude-plugin/
 │   └── plugin.json              # Manifest ONLY (skills/agents/commands/hooks MUST NOT live here)
-├── .mcp.json                    # Optional: from overrides/ or translated from agent-plugin/mcp.json
+├── .mcp.json                    # Optional: compiled from mcp.spec.json / mcp.json (or override)
 ├── skills/<skill-name>/SKILL.md # Copied from agent-plugin/skills/ (+ materialized sharedReferences)
 ├── references/<sharedDir>/      # Optional: when meta.json sharedReferences sets sharedDir
 ├── agents/                      # Optional: copied from canonical/agents/ and/or overrides/
@@ -54,14 +54,10 @@ dist/<plugin>/anthropic.claude-code.cli/
 ├── rules/                       # Optional: copied from canonical/rules/ and/or overrides/
 ├── hooks/                       # Optional: copied from canonical/hooks/ (e.g. hooks.json) and/or overrides/
 ├── README.md                    # Copied from plugin root if present
-├── LICENSE                      # Copied from plugin root if present
-├── compatibility.json           # Generated compatibility & loss report
-├── COMPATIBILITY.md             # Human-readable compatibility report
-├── manifest.json                # Input/output SHA-256 content-hash manifest
-├── bom.cdx.json                 # CycloneDX 1.6 JSON SBOM
-├── SHA256SUMS                   # Sorted SHA-256 checksums
-└── provenance.json              # Build + lockfile + Sigstore verify command
+└── LICENSE                      # Copied from plugin root if present
 ```
+
+Release metadata (`compatibility.json`, `COMPATIBILITY.md`, `manifest.json`, `bom.cdx.json`, `SHA256SUMS`, `provenance.json`) is emitted when running `corepack pnpm build:release-bundle`.
 
 ### Manifest Rules (`.claude-plugin/plugin.json`)
 
@@ -87,9 +83,9 @@ When creating a plugin targeting `anthropic.claude-code.cli`:
      - `streamable-http` -> `{ type: "http", url, headers? }`
      - `sse` -> `{ type: "sse", url, headers? }`
 4. **Canonical components (`canonical/`):** `emitCanonicalForClaude()` ([canonical.ts](../../build/translate/canonical.ts)) copies `canonical/agents/` -> `agents/`, `canonical/commands/` -> `commands/`, `canonical/rules/` -> `rules/`, and `canonical/hooks/` -> `hooks/` with root-containment checks. Every file under `canonical/` MUST be declared in `meta.json`, and `"equivalent"` statuses require a named equivalence test in `plan()`.
-5. **Existing overrides & when overrides are required:**
-   - Today, [dockhand-gitops/.mcp.json](../../plugins/dockhand-gitops/overrides/anthropic.claude-code.cli/.mcp.json) overrides `.mcp.json` because `agent-plugin/mcp.json` validation rejects `${DOCKHAND_MCP_URL}` placeholders in remote URLs. `prompt-engineering` has no override for this target.
-   - Use `overrides/anthropic.claude-code.cli/` for `${VAR}` MCP URLs or Claude-native features not synthesized by the adapter (such as `userConfig` in `.claude-plugin/plugin.json`, `output-styles/`, or monitors). Every override file MUST be listed in `meta.json`.
+5. **Existing specs & when overrides are required:**
+   - Today, `dockhand-gitops` compiles `.mcp.json` directly from [mcp.spec.json](../../plugins/dockhand-gitops/mcp.spec.json) (referencing `${DOCKHAND_MCP_URL}` and `${DOCKHAND_MCP_AUTH_TOKEN}`). `prompt-engineering` has no MCP server or overrides for this target.
+   - Use `overrides/anthropic.claude-code.cli/` only for Claude-native features not synthesized by the adapter or `mcp.spec.json` (such as `userConfig` in `.claude-plugin/plugin.json`, `output-styles/`, or monitors). Every override file MUST be listed in `meta.json`.
 
 ---
 
@@ -119,8 +115,8 @@ When creating a plugin targeting `anthropic.claude-code.cli`:
   corepack pnpm release-gate
   ```
 - **Isolated CLI testing:** No automated behavioral test runs for `anthropic.claude-code.cli` in `tests/integration/cli-behavioral.test.ts` (Claude Code CLI is not installed by `.github/actions/setup-repo/action.yml`). Manual install documented in [README.md](../../README.md): `/plugin marketplace add AngryThundrWafl/agentic-marketplace` then `/plugin install <plugin>@agentic-marketplace`.
-- **Marketplace catalogs ([catalog.ts](../../build/release/catalog.ts)):** Eligible (`!developmentOnly`, >=1 `exact` or `equivalent` component) `anthropic.claude-code.cli` builds populate `.claude-plugin/marketplace.json` and `marketplaces/catalog.json` (with immutable GitHub tag pinning when `MARKETPLACE_REPOSITORY` and `MARKETPLACE_RELEASE_REFS` are supplied).
-- **Distribution:** Git/marketplace distribution from committed `dist/<plugin>/anthropic.claude-code.cli/` (not published to npm; excluded from `NPM_TARGETS` in [publish.ts](../../build/publish.ts)).
+- **Marketplace catalogs ([catalog.ts](../../build/release/catalog.ts)):** Eligible (`!developmentOnly`, >=1 `exact` or `equivalent` component) `anthropic.claude-code.cli` builds populate `.claude-plugin/marketplace.json` and `marketplaces/catalog.json` (`channelPath: "dist/<plugin>/claude"`), with immutable GitHub tag pinning when `MARKETPLACE_REPOSITORY` and `MARKETPLACE_RELEASE_REFS` are supplied.
+- **Distribution:** Git/marketplace distribution from committed `dist/<plugin>/claude/` (not published to npm; excluded from `NPM_TARGETS` in [publish.ts](../../build/publish.ts)).
 
 ---
 

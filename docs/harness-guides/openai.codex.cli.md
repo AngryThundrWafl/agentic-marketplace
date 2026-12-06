@@ -1,14 +1,14 @@
 # OpenAI Codex CLI (`openai.codex.cli`)
 
-> **Standing:** **Registered-only** (present in [harnesses.yaml](../../capabilities/harnesses.yaml), [features.yaml](../../capabilities/features.yaml), and [evidence](../../capabilities/evidence/openai.codex.cli.json), with **no** `build/adapters/openai.codex.cli/` implementation). Adding `openai.codex.cli` to a plugin's `meta.json` `targets` currently fails `corepack pnpm build`.
+> **Standing:** Implemented (`CodexCliAdapter` in [index.ts](../../build/adapters/openai.codex.cli/index.ts), `agent-plugins-1.0` and `codex-native`). Both `dockhand-gitops` and `prompt-engineering` target `openai.codex.cli` via `agent-plugins-1.0` (`dist/<plugin>/portable/`); runtime behavior remains `0.0.0-unverified` in CI.
 
 ## Table of Contents
 
 - [1. Identity & Standing](#1-identity--standing)
-- [2. Layout, Formats & `.agents/plugins/` Catalog](#2-layout-formats--agentsplugins-catalog)
-- [3. Component Support & Current Plugins](#3-component-support--current-plugins)
+- [2. Emitted `dist/` Layout & `.agents/plugins/` Catalog](#2-emitted-dist-layout--agentsplugins-catalog)
+- [3. Component & Override Guide](#3-component--override-guide)
 - [4. Variables, Secrets & Permissions](#4-variables-secrets--permissions)
-- [5. Validation, Testing & Distribution](#5-validation-testing--distribution)
+- [5. Local Validation & Deployment](#5-local-validation--deployment)
 - [6. Quirks & `unverified` Gaps](#6-quirks--unverified-gaps)
 
 ---
@@ -22,7 +22,7 @@
 | Package Formats | `agent-plugins-1.0`, `codex-native` | [harnesses.yaml](../../capabilities/harnesses.yaml) |
 | Reverse-Domain Namespace | `com.openai` | [harnesses.yaml](../../capabilities/harnesses.yaml) |
 | Documentation URL | https://developers.openai.com/plugins/build/plugins | [harnesses.yaml](../../capabilities/harnesses.yaml) |
-| Adapter Status | **Registered-only** (no `build/adapters/openai.codex.cli/` directory) | [cli.ts](../../build/cli.ts) |
+| Adapter Status | Implemented (`CodexCliAdapter`, `0.1.0`) | [index.ts](../../build/adapters/openai.codex.cli/index.ts) |
 | Tested Runtime Version | `0.0.0-unverified` (Codex CLI not installed in CI) | [evidence](../../capabilities/evidence/openai.codex.cli.json) |
 | Last Verified Date | `2026-11-25` | [evidence](../../capabilities/evidence/openai.codex.cli.json) |
 
@@ -33,51 +33,67 @@
 | `agentPlugins10` | `unknown` | `evidence/openai.codex.cli.json` (`agent-plugins-1.0-com.openai`) is `unknown` |
 | `pluginRootExpansion` | `unknown` | Runtime expansion unverified |
 | `agentSkills` | `unknown` | `budgets.skillDescriptionMaxChars`: `1024`; runtime unverified |
-| `mcpStdio` / `mcpStreamableHttp` / `mcpSse` | `unknown` | Runtime unverified |
+| `mcpStdio` / `mcpStreamableHttp` / `mcpSse` | `unknown` | `emitTargetMcpArtifacts()` supports portable MCP / `codex-native`; runtime unverified |
 | `agents` / `commands` / `rules` / `hooks` | `unknown` | Runtime unverified |
 
 ---
 
-## 2. Layout, Formats & `.agents/plugins/` Catalog
+## 2. Emitted `dist/` Layout & `.agents/plugins/` Catalog
 
-- **No adapter or `dist/` output:** Because `build/adapters/openai.codex.cli/` does not exist and `build/cli.ts` only registers `github.copilot.cli`, `anthropic.claude-code.cli`, `google.antigravity.app`, `opencode.opencode.cli`, and `earendil.pi.package`, `corepack pnpm build` emits **no** `dist/<plugin>/openai.codex.cli/` directory. Listing `openai.codex.cli` in `meta.json` `targets` fails `runFullBuild()` with `No adapter registered for target "openai.codex.cli"`.
-- **`.agents/plugins/marketplace.json` aliasing:** `generateMarketplaces()` in [catalog.ts](../../build/release/catalog.ts) generates `.agents/plugins/marketplace.json` from `github.copilot.cli`'s `agent-plugins-1.0` build entries (`./dist/<plugin>/github.copilot.cli`), not from an `openai.codex.cli` target.
-- **`agent-plugins-1.0` vs. `codex-native` rules:**
-  - Under `agent-plugins-1.0`, `agent-plugin/` allows only `plugin.json`, `skills/`, `mcp.json`, and registered reverse-domain directories (`com.openai/` is registered for `openai.codex.cli`), with `plugin.json` following the closed [plugin.schema.json](../../schemas/plugin.schema.json) (`additionalProperties: false`, repo-enforced SemVer on `version`) and client metadata placed under `extensions["com.openai"]` ([portable-contract.md](../portable-contract.md)).
-  - `"codex-native"` is present in [meta.schema.json](../../schemas/internal/meta.schema.json) and `PackageFormat` ([component.ts](../../build/model/component.ts)), and [harnesses.md](../harnesses.md) notes `.codex-plugin/` and ZIP submission bundles, but no `codex-native` adapter or emitter is implemented.
+`CodexCliAdapter.emitTargetFiles()` supports two formats declared in `meta.json` `targets[].packageFormat`:
+
+- **`agent-plugins-1.0` (`dist/<plugin>/portable/`):** Copies `agent-plugin/`, runs `materializeSharedReferences()`, and compiles portable `mcp.json` via `emitTargetMcpArtifacts("openai.codex.cli", ...)` (omitting entries whose URLs fail portable validation, such as `${VAR}` placeholders). Shared with `github.copilot.cli` and portable `anysphere.cursor.ide`.
+- **`codex-native` (`dist/<plugin>/codex/`):** Generates `.codex-plugin/plugin.json`, copies `README.md`/`LICENSE` and `skills/`, applies `overrides/openai.codex.cli/`, and compiles `mcp.json` via `emitTargetMcpArtifacts("openai.codex.cli:codex-native", ...)`.
+
+### `.agents/plugins/marketplace.json` Generation
+
+`buildCodexPlugins()` in [catalog.ts](../../build/release/catalog.ts) emits `.agents/plugins/marketplace.json` from eligible builds, pointing `source` to `{ source: "local", path: "./dist/<plugin>/portable" }` and setting `policy.authentication` to `"ON_INSTALL"` when secrets or security warnings exist (such as `dockhand-gitops`) or `"ON_FIRST_USE"` otherwise (`prompt-engineering`).
 
 ---
 
-## 3. Component Support & Current Plugins
+## 3. Component & Override Guide
 
-- **Recorded dimensions:** All 10 dimensions in `capabilities/features.yaml` (`agentPlugins10`, `pluginRootExpansion`, `agentSkills`, `mcpStdio`, `mcpStreamableHttp`, `mcpSse`, `agents`, `commands`, `rules`, `hooks`) are `unknown`. Only one evidence entry exists (`agent-plugins-1.0-com.openai`, `status: "unknown"`). Runtime code modules (TS/JS extensions) are not a portable Agent Plugins 1.0 component and have no adapter model for `openai.codex.cli`.
-- **Current plugins:** Neither [dockhand-gitops/meta.json](../../plugins/dockhand-gitops/meta.json) nor [prompt-engineering/meta.json](../../plugins/prompt-engineering/meta.json) includes `openai.codex.cli` in `targets` or `translations`, neither has `overrides/openai.codex.cli/`, and neither has `agent-plugin/com.openai/` or `extensions["com.openai"]`.
+1. **Declare target in `meta.json`:** Set `"id": "openai.codex.cli"` with `"packageFormat": "agent-plugins-1.0"` (used by both `dockhand-gitops` and `prompt-engineering`) or `"codex-native"`.
+2. **Skills (`agent-plugin/skills/`):** Copied to `skills/` via `materializeSharedReferences()` / `copySkillsAndReferences()` with `verifyEmittedSkillLinks()` checks.
+3. **MCP (`mcp.spec.json` or `agent-plugin/mcp.json`):**
+   - Under `agent-plugins-1.0`, `toPortableServerEntry()` omits non-portable `${VAR}` URLs/headers (so `dockhand-gitops` marks `dockhand` `unsupported` for `openai.codex.cli` and omits `mcp.json` from `dist/dockhand-gitops/portable/`).
+   - Under `codex-native`, `emitTargetMcpArtifacts("openai.codex.cli:codex-native", ...)` preserves `${VAR}` URLs/headers and supports `overrides/openai.codex.cli/`.
+4. **Canonical components & extensions:** `CodexCliAdapter` does not copy `canonical/`; use `agent-plugin/com.openai/` + `extensions["com.openai"]` in `agent-plugins-1.0` mode or `overrides/openai.codex.cli/` in `codex-native` mode.
 
 ---
 
 ## 4. Variables, Secrets & Permissions
 
-- **`${PLUGIN_ROOT}` / `${PLUGIN_DATA}`:** `pluginRootExpansion` is `unknown`. Portable `agent-plugin/mcp.json` validation ([validate-mcp.ts](../../build/validate-mcp.ts)) still enforces Spec §7.2 (forbidding `PLUGIN_ROOT` and `PLUGIN_DATA` as keys inside `env`), while Codex CLI runtime expansion is unverified.
-- **Secrets (`meta.json` `secrets`):** [meta.schema.json](../../schemas/internal/meta.schema.json) supports `secrets[]` (`target-secret-store`, `env`, `oauth`, `interactive`), `build/translate/plan.ts` surfaces them in `securityWarnings`, and `scanDirectoryForSecrets()` rejects embedded credentials—but no Codex-specific secret provisioning is verified or implemented.
-- **Permission mapping (`permissions.md` absent):** There is **no** `build/adapters/openai.codex.cli/permissions.md`. Because `BaseHarnessAdapter.emit()` enforces `verifyPermissionMatrix()` across all 5 canonical permissions (`read-only`, `restricted-shell`, `approval-required`, `tool-exclusion`, `auth-required`), a verified `permissions.md` is a prerequisite before any `openai.codex.cli` adapter can emit artifacts ([security.md](../security.md)).
+- **`${PLUGIN_ROOT}` / `${PLUGIN_DATA}`:** `pluginRootExpansion` is `unknown`. Portable `agent-plugin/mcp.json` validation ([validate-mcp.ts](../../build/validate-mcp.ts)) forbids `PLUGIN_ROOT` and `PLUGIN_DATA` as keys inside `env`.
+- **Secrets (`meta.json` `secrets`):** Declared secrets trigger `securityWarnings` and set `policy.authentication: "ON_INSTALL"` in `.agents/plugins/marketplace.json`.
+- **Permission mapping ([permissions.md](../../build/adapters/openai.codex.cli/permissions.md)):** Verified by `verifyPermissionMatrix()` on every `emit()`.
+
+| Canonical Permission | Level | Native Mapping (`openai.codex.cli`) | Enforcement Notes |
+|---|---:|---|---|
+| `read-only` | 1 | Skill instructions + Codex CLI sandbox/approval mode | `allowed-tools` is advisory only; Codex runtime sandbox enforces read-only boundaries |
+| `restricted-shell` | 2 | **No equivalent — fail closed** | Portable plugin manifest defines no per-skill shell command allowlist |
+| `approval-required` | 2 | Interactive Codex approval policy (`ask`) | Preserved by Codex approval workflow |
+| `tool-exclusion` | 1 | **No equivalent — fail closed** | Enforce MCP tool filtering server-side (e.g. `MCP_TOOLS_ALLOW`) |
+| `auth-required` | 2 | Marketplace `policy.authentication` (`ON_INSTALL` / `ON_FIRST_USE`) + external env | Secrets never embedded in emitted plugin packages |
 
 ---
 
-## 5. Validation, Testing & Distribution
+## 5. Local Validation & Deployment
 
-- **Applicable repo checks today:**
-  - `corepack pnpm test build/capabilities/registry.test.ts` (validates `capabilities/evidence/openai.codex.cli.json` against `schemas/internal/capability.schema.json` using pinned `2026-11-25T12:00:00Z`)
-  - `corepack pnpm test build/release/catalog.test.ts` (asserts `.agents/plugins/marketplace.json` generation)
-  - `corepack pnpm release-gate` (typecheck, unit/integration tests, plugin validation, build)
-- **Behavioral CLI testing:** None exists (`tests/integration/cli-behavioral.test.ts` tests only `copilot`, `opencode`, and `pi`; `.github/actions/setup-repo/action.yml` does not install Codex CLI).
-- **Distribution:** `openai.codex.cli` is not emitted by `build/cli.ts` and is excluded from `NPM_TARGETS` in [publish.ts](../../build/publish.ts). `.agents/plugins/marketplace.json` currently points at `./dist/<plugin>/github.copilot.cli`.
+- **Unit, catalog, and release-gate checks:**
+  ```bash
+  corepack pnpm test build/adapters/openai.codex.cli/index.test.ts
+  corepack pnpm test build/release/catalog.test.ts
+  corepack pnpm release-gate
+  ```
+- **Behavioral CLI testing:** None exists (`codex` CLI is not installed in CI).
+- **Distribution:** Git/marketplace distribution via `dist/<plugin>/portable/` and `.agents/plugins/marketplace.json` (`codex plugin marketplace add AngryThundrWafl/agentic-marketplace`), plus `marketplaces/catalog.json` (not published to npm).
 
 ---
 
 ## 6. Quirks & `unverified` Gaps
 
-1. **No adapter, permission matrix, or behavioral tests:** `build/adapters/openai.codex.cli/` does not exist; adding `openai.codex.cli` to `meta.json` `targets` throws an error in `runFullBuild()`.
-2. **All capabilities `unknown` (`0.0.0-unverified`):** Per [harnesses.md](../harnesses.md) and `capabilities/features.yaml`, `unknown` capabilities MUST never be rendered, shipped, or marketed as supported.
-3. **Unverified schemas:** Exact runtime behavior and schemas for `extensions["com.openai"]`, `com.openai/`, `.codex-plugin/`, and ZIP bundles are unverified against a live Codex CLI version (legacy 2023 `.well-known/ai-plugin.json` was retired in 2024).
-4. **`.agents/plugins/marketplace.json` points to Copilot outputs:** Entries in `.agents/plugins/marketplace.json` reuse `github.copilot.cli` outputs (where `dockhand-gitops` omits `mcp.json`), and have not been tested in Codex CLI.
-5. **90-day evidence window:** `lastVerifiedDate` (`2026-11-25`) triggers a build failure in `build/cli.ts` once > 90 days old against wall-clock `new Date()`.
+1. **All capabilities `unknown` (`0.0.0-unverified`):** Codex CLI is not installed in CI, so `agentPlugins10`, `agentSkills`, `mcp*`, and `extensions["com.openai"]` remain unverified at runtime.
+2. **Channel sharing (`portable/`):** Because `agent-plugins-1.0` targets share `dist/<plugin>/portable/`, `github.copilot.cli`, `openai.codex.cli`, and portable `anysphere.cursor.ide` must produce identical `portable/` outputs during `runFullBuild()`.
+3. **Overrides limited to `codex-native`:** `copyOverrides()` runs only in `codex-native` mode (`dist/<plugin>/codex/`), not in `agent-plugins-1.0` mode.
+4. **90-day evidence window:** `lastVerifiedDate` (`2026-11-25`) triggers a stale-evidence warning/error once > 90 days old against wall-clock `new Date()`.

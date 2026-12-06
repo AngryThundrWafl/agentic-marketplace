@@ -6,20 +6,20 @@
 
 ## 1. Output policy
 
-Generated output MUST never become a second source of truth. Release artifacts MUST be reproducibly generated, validated, and retained, with:
+Generated output MUST never become a second source of truth. Release bundles (`corepack pnpm build:release-bundle` / tag CI) MUST be reproducibly generated, validated, and retained, with:
 
-- a content-hash manifest (`dist/<plugin>/<target>/manifest.json`) listing every input file + hash and every output file + hash;
+- a content-hash manifest (`manifest.json`) listing every input file + hash and every output file + hash;
 - the compatibility report (`compatibility.json` + `COMPATIBILITY.md`);
-- the SBOM (**CycloneDX 1.6 JSON**) and provenance bundle, with **Sigstore Cosign keyless OIDC** detached `.sig` / `.bundle` signatures alongside SHA-256 checksums (`cosign verify-blob --bundle <artifact>.bundle <artifact>`).
+- the SBOM (**CycloneDX 1.6 JSON**, `bom.cdx.json`) and provenance bundle (`provenance.json`), with **Sigstore Cosign keyless OIDC** detached `.sig` / `.bundle` signatures alongside `SHA256SUMS` checksums (`cosign verify-blob --bundle <artifact>.bundle <artifact>`).
 
-If any of those three is missing or stale, the artifact is not a release.
+Lean working-tree builds (`corepack pnpm build`) commit only the channel-split plugin packages under `dist/<plugin>/<channel>/` (`portable`, `claude`, `cursor`, `antigravity`) and emit npm packages into gitignored `out-npm/<plugin>/<target>/`, keeping release metadata out of everyday branch diffs. If any of those three release-bundle components is missing or stale in a release archive, the artifact is not a release.
 
 ---
 
 ## 2. Commit vs. Exclude
 
-- **Commit:** `plugins/<plugin-name>/` (`agent-plugin/`, `canonical/`, `overrides/`, `meta.json`, `tests/`, docs), `build/` (including `build/adapters/`), `capabilities/` (including `evidence/`), `schemas/`, repo-level `tests/`, `docs/`, `pnpm-lock.yaml`, CI-verified generated `dist/<plugin>/<target>/` distribution outputs (never hand-edited), root marketplace catalogs (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`), and `marketplaces/catalog.json`.
-- **Never commit:** temporary staging directories, intermediate normalized JSON, local caches, `node_modules/`, or test runtime state.
+- **Commit:** `plugins/<plugin-name>/` (`agent-plugin/`, `canonical/`, `overrides/`, `meta.json`, `mcp.spec.json`, `assets/`, docs), `build/` (including `build/adapters/`), `capabilities/` (including `evidence/`), `schemas/`, repo-level `tests/`, `evals/`, `docs/`, `pnpm-lock.yaml`, CI-verified lean channel outputs under `dist/<plugin>/<channel>/` (never hand-edited), root marketplace catalogs (`.github/plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`), and `marketplaces/catalog.json`.
+- **Never commit:** gitignored npm build outputs (`out-npm/`), temporary staging directories, intermediate normalized JSON, local caches, `node_modules/`, or test runtime state.
 
 ---
 
@@ -38,4 +38,4 @@ The marketplace generator MUST:
 
 ## 4. Plugin & adapter SemVer
 
-Independent SemVer per plugin and per adapter. Whether a build/adapter change requires a plugin version bump is determined mechanically by comparing output hashes in `dist/<plugin>/<target>/manifest.json`. Spec upgrades (e.g. Agent Plugins `1.0.0` → `1.1.0`) are explicit migrations with pinned schemas, compatibility tests, and loss reports.
+Independent SemVer per plugin and per adapter. Whether a build/adapter change requires a plugin version bump is determined mechanically by comparing output hashes (`build/release/check-hash-bumps.ts`, supporting both `manifest.json` release bundles and lean working-tree channels). Spec upgrades (e.g. Agent Plugins `1.0.0` → `1.1.0`) are explicit migrations with pinned schemas, compatibility tests, and loss reports.

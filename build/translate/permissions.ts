@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 
 export const REQUIRED_CANONICAL_PERMISSIONS = [
   "read-only",
@@ -14,24 +16,39 @@ export interface PermissionRow {
   nativeMapping: string;
 }
 
+export interface VerifyPermissionMatrixOptions {
+  bypassCache?: boolean;
+}
+
 const permissionMatrixCache = new Map<
   string,
-  { mtimeMs: number; result: { ok: boolean; errors: string[] } }
+  { contentHash: string; result: { ok: boolean; errors: string[] } }
 >();
 
-export function verifyPermissionMatrix(permissionsMdPath: string): { ok: boolean; errors: string[] } {
+export function clearPermissionMatrixCache(): void {
+  permissionMatrixCache.clear();
+}
+
+export function verifyPermissionMatrix(
+  permissionsMdPath: string,
+  options: VerifyPermissionMatrixOptions = {},
+): { ok: boolean; errors: string[] } {
   if (!fs.existsSync(permissionsMdPath)) {
     return { ok: false, errors: [`Missing permissions.md at ${permissionsMdPath}`] };
   }
 
-  const mtimeMs = fs.statSync(permissionsMdPath).mtimeMs;
-  const cached = permissionMatrixCache.get(permissionsMdPath);
-  if (cached && cached.mtimeMs === mtimeMs) {
-    return { ok: cached.result.ok, errors: [...cached.result.errors] };
+  const resolvedPath = path.resolve(permissionsMdPath);
+  const rawContent = fs.readFileSync(resolvedPath, "utf8");
+  const contentHash = crypto.createHash("sha256").update(rawContent).digest("hex");
+  if (!options.bypassCache) {
+    const cached = permissionMatrixCache.get(resolvedPath);
+    if (cached && cached.contentHash === contentHash) {
+      return { ok: cached.result.ok, errors: [...cached.result.errors] };
+    }
   }
 
   const errors: string[] = [];
-  const lines = fs.readFileSync(permissionsMdPath, "utf8").split(/\r?\n/);
+  const lines = rawContent.split(/\r?\n/);
   const rows: PermissionRow[] = [];
   const seen = new Set<string>();
 
@@ -44,6 +61,10 @@ export function verifyPermissionMatrix(permissionsMdPath: string): { ok: boolean
     if (cells.length === 0) continue;
     const first = cells[0]?.replace(/`/g, "") ?? "";
     if (!REQUIRED_CANONICAL_PERMISSIONS.includes(first as (typeof REQUIRED_CANONICAL_PERMISSIONS)[number])) {
+      continue;
+    }
+    if (seen.has(first)) {
+      errors.push(`Permission matrix ${permissionsMdPath} has duplicate canonical row "${first}"`);
       continue;
     }
     seen.add(first);
@@ -61,6 +82,12 @@ export function verifyPermissionMatrix(permissionsMdPath: string): { ok: boolean
       continue;
     }
     const nativeCell = cells[2] ?? "";
+    if (nativeCell.length === 0) {
+      errors.push(
+        `Permission matrix ${permissionsMdPath} row "${first}" has empty native mapping`,
+      );
+      continue;
+    }
     rows.push({
       canonical: first,
       privilegeLevel: levelCell,
@@ -92,8 +119,8 @@ export function verifyPermissionMatrix(permissionsMdPath: string): { ok: boolean
   }
 
   const result = { ok: errors.length === 0, errors };
-  permissionMatrixCache.set(permissionsMdPath, {
-    mtimeMs,
+  permissionMatrixCache.set(resolvedPath, {
+    contentHash,
     result: { ok: result.ok, errors: [...result.errors] },
   });
   return result;

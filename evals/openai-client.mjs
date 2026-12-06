@@ -42,12 +42,13 @@ export function resolveOpenAIConfig(config = {}, options = {}) {
   const usingOmlxFallback =
     !config.apiBaseUrl && !process.env.OPENAI_BASE_URL && Boolean(process.env.OMLX_URL);
 
-  const baseUrlRaw =
+  const customBaseUrlRaw =
     (typeof config.apiBaseUrl === "string" && config.apiBaseUrl) ||
     process.env.OPENAI_BASE_URL ||
     process.env.OMLX_URL ||
-    DEFAULT_BASE_URL;
-  const expandedBaseUrl = expandEnvVars(baseUrlRaw) || DEFAULT_BASE_URL;
+    "";
+  const expandedCustomBaseUrl = expandEnvVars(customBaseUrlRaw).trim();
+  const expandedBaseUrl = expandedCustomBaseUrl || DEFAULT_BASE_URL;
   const baseUrl = normalizeBaseUrl(expandedBaseUrl);
 
   const apiKeyRaw =
@@ -89,9 +90,12 @@ export async function resolveOpenAIConfigAsync(config = {}, options = {}) {
     return resolved;
   }
 
-  const hasCustomEndpoint = Boolean(
-    config.apiBaseUrl || process.env.OPENAI_BASE_URL || process.env.OMLX_URL,
-  );
+  const customBaseUrlRaw =
+    (typeof config.apiBaseUrl === "string" && config.apiBaseUrl) ||
+    process.env.OPENAI_BASE_URL ||
+    process.env.OMLX_URL ||
+    "";
+  const hasCustomEndpoint = Boolean(expandEnvVars(customBaseUrlRaw).trim());
   if (!hasCustomEndpoint) {
     throw new Error(
       "Missing model: set OPENAI_MODEL (or config.model in promptfooconfig.yaml).",
