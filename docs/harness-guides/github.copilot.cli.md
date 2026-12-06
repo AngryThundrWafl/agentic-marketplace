@@ -40,25 +40,21 @@
 
 ## 2. Emitted `dist/` Layout & Manifest
 
-`CopilotCliAdapter.emitTargetFiles()` copies `plugins/<plugin>/agent-plugin/` recursively to `dist/<plugin>/github.copilot.cli/` and runs `materializeSharedReferences()`, while `BaseHarnessAdapter.emit()` and `writeReleaseBundle()` add the compatibility and release files. Unlike native adapters, `CopilotCliAdapter` does **not** copy root `README.md` or `LICENSE`.
+`CopilotCliAdapter.emitTargetFiles()` copies `plugins/<plugin>/agent-plugin/` recursively to `dist/<plugin>/portable/`, runs `materializeSharedReferences()`, and compiles portable `mcp.json` when `mcp.spec.json` / `mcp.json` has portable entries. Unlike native adapters, `CopilotCliAdapter` does **not** copy root `README.md` or `LICENSE`.
 
 ```text
-dist/<plugin>/github.copilot.cli/
+dist/<plugin>/portable/
 ├── plugin.json                  # Copied from agent-plugin/plugin.json
 ├── skills/
 │   └── <skill-name>/
 │       ├── SKILL.md             # Relative links rewritten if sharedDir is set
 │       └── references/          # Skill-local references/scripts/assets
 ├── references/<sharedDir>/      # Present when meta.json sharedReferences sets sharedDir
-├── mcp.json                     # Present only if agent-plugin/mcp.json exists
-├── com.github.copilot/          # Present only if agent-plugin/com.github.copilot/ exists
-├── compatibility.json           # Generated compatibility & loss report
-├── COMPATIBILITY.md             # Human-readable compatibility report
-├── manifest.json                # Input/output SHA-256 content-hash manifest
-├── bom.cdx.json                 # CycloneDX 1.6 JSON SBOM
-├── SHA256SUMS                   # Sorted SHA-256 checksums
-└── provenance.json              # Build + lockfile + Sigstore verify command
+├── mcp.json                     # Present only if agent-plugin/mcp.json or valid portable mcp.spec.json exists
+└── com.github.copilot/          # Present only if agent-plugin/com.github.copilot/ exists
 ```
+
+Release metadata (`compatibility.json`, `COMPATIBILITY.md`, `manifest.json`, `bom.cdx.json`, `SHA256SUMS`, `provenance.json`) is emitted when running `corepack pnpm build:release-bundle`.
 
 ### Manifest Rules (`plugin.json`)
 
@@ -75,7 +71,7 @@ When creating a plugin targeting `github.copilot.cli`:
 
 1. **Declare target in `meta.json`:** Set `"id": "github.copilot.cli"`, `"minVersion": "1.0.0"`, and `"packageFormat": "agent-plugins-1.0"`.
 2. **Skills (`agent-plugin/skills/<name>/SKILL.md`):** Validated for frontmatter `name` matching directory name, `description` (1–1024 chars), `compatibility` (<= 500 chars), and `< 500` body lines. `verifyEmittedSkillLinks()` fails the build if relative Markdown links in `SKILL.md` break or escape `outputDir`. Shared plugin-root docs declared via `meta.json` `sharedReferences` are copied into `skills/` or `<sharedDir>` (e.g., `references/pack/` in `prompt-engineering`).
-3. **MCP (`agent-plugin/mcp.json`):** `CopilotCliAdapter` copies `agent-plugin/mcp.json` verbatim when present (no `emitTargetMcpArtifacts()` translation). Source validation ([validate-mcp.ts](../../build/validate-mcp.ts)) supports `stdio`, `streamable-http`, and `sse`, enforcing HTTPS for non-loopback HTTP, single-token `stdio` `command`, and no case-insensitive duplicate headers. Note: `dockhand-gitops` omits `mcp.json` because `mcp.json` forbids `${VAR}` endpoint URLs and embedded credentials; Copilot CLI users configure `~/.copilot/mcp-config.json` manually ([dockhand-gitops README](../../plugins/dockhand-gitops/README.md)).
+3. **MCP (`agent-plugin/mcp.json` or `mcp.spec.json`):** `CopilotCliAdapter` copies `agent-plugin/mcp.json` when present or emits portable entries from `mcp.spec.json` via `emitTargetMcpArtifacts("github.copilot.cli", ...)` (`toPortableServerEntry()` filters out `${VAR}` URLs/headers). Source validation ([validate-mcp.ts](../../build/validate-mcp.ts)) supports `stdio`, `streamable-http`, and `sse`, enforcing HTTPS for non-loopback HTTP, single-token `stdio` `command`, and no case-insensitive duplicate headers. Note: `dockhand-gitops` marks `dockhand` `unsupported` for `github.copilot.cli` and omits `mcp.json` because `mcp.json` forbids `${VAR}` endpoint URLs and embedded credentials; Copilot CLI users configure `~/.copilot/mcp-config.json` manually ([dockhand-gitops README](../../plugins/dockhand-gitops/README.md)).
 4. **Agents, Commands, Rules, Hooks & Extensions:** `CopilotCliAdapter` does **not** translate `plugins/<name>/canonical/`. Any `canonical/` files must be marked `optional: true` and `unsupported` for `github.copilot.cli` in `meta.json` (or the build fails closed). Copilot-specific extensions belong inside `agent-plugin/com.github.copilot/` paired with `extensions["com.github.copilot"]` in `plugin.json` ([harnesses.md](../harnesses.md)).
 5. **Overrides (`overrides/github.copilot.cli/`):** No shipped plugin has `overrides/github.copilot.cli/`, and `CopilotCliAdapter.emitTargetFiles()` does **not** call `copyOverrides()`. Adding files under `overrides/github.copilot.cli/` has no effect on the emitted package.
 
@@ -110,15 +106,15 @@ When creating a plugin targeting `github.copilot.cli`:
   corepack pnpm test tests/integration/cli-behavioral.test.ts
   ```
 - **Full release gate:** `corepack pnpm release-gate` (runs `typecheck`, `test`, `validate:plugins`, and `build`).
-- **Marketplace catalogs ([catalog.ts](../../build/release/catalog.ts)):** Eligible (`!developmentOnly`, >=1 `exact` or `equivalent` component) `github.copilot.cli` builds populate `.github/plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `marketplaces/catalog.json`. When `MARKETPLACE_REPOSITORY` and `MARKETPLACE_RELEASE_REFS` are set, catalog entries switch from `./dist/<plugin>/github.copilot.cli` to immutable GitHub tag sources.
-- **Distribution:** Git/marketplace distribution from `dist/<plugin>/github.copilot.cli/` (not published to npm; `NPM_TARGETS` in [publish.ts](../../build/publish.ts) excludes `github.copilot.cli`).
+- **Marketplace catalogs ([catalog.ts](../../build/release/catalog.ts)):** Eligible (`!developmentOnly`, >=1 `exact` or `equivalent` component) `github.copilot.cli` builds populate `.github/plugin/marketplace.json` and `marketplaces/catalog.json` (pointing to `./dist/<plugin>/portable`). When `MARKETPLACE_REPOSITORY` and `MARKETPLACE_RELEASE_REFS` are set, `.github/plugin/marketplace.json` entries switch to immutable GitHub tag sources.
+- **Distribution:** Git/marketplace distribution from `dist/<plugin>/portable/` (not published to npm; `NPM_TARGETS` in [publish.ts](../../build/publish.ts) excludes `github.copilot.cli`).
 
 ---
 
 ## 6. Quirks & `unverified` Gaps
 
-1. **Local path install deprecation warning:** Copilot CLI `1.0.114` emits a deprecation warning for `copilot plugin install <local-path>`, favoring `plugin@marketplace` in future versions ([evidence](../../capabilities/evidence/github.copilot.cli.agent-plugins-1.0.json)).
-2. **Evidence reference drift:** `capabilities/evidence/github.copilot.cli.agent-plugins-1.0.json` lists `testReference: "tests/portable-plugins-copilot.test.ts"`, whereas the actual test file is [portable-plugins.test.ts](../../tests/integration/portable-plugins.test.ts); `agentSkills: standard` in `features.yaml` also lacks its own separate evidence JSON.
+1. **Local path install deprecation warning:** Copilot CLI emits a deprecation warning for `copilot plugin install <local-path>`, favoring `plugin@marketplace` in future versions ([evidence](../../capabilities/evidence/github.copilot.cli.agent-plugins-1.0.json)).
+2. **Missing separate `agentSkills` evidence:** `agentSkills: standard` in `features.yaml` shares `evidence/github.copilot.cli.agent-plugins-1.0.json` rather than having a dedicated `agentSkills` evidence JSON.
 3. **Untested runtime dimensions:** Behavioral tests only verify `copilot plugin install` and `copilot plugin list`; skill activation, `${PLUGIN_ROOT}`/`${PLUGIN_DATA}` expansion, `mcp.json` transports (`stdio`, `streamable-http`, `sse`), `com.github.copilot/` extensions, and approval/permission denial are all untested (`unknown`).
 4. **Target `verifyTargetFiles()` scope:** Validates `plugin.json` against `schemas/plugin.schema.json` (and `BaseHarnessAdapter` checks containment and skill links), while `mcp.json` schema validation runs at source normalization time (`validatePluginDir`).
-5. **90-day evidence window:** `lastVerifiedDate` (`2026-11-25`) triggers a build failure in `build/cli.ts` once > 90 days old against wall-clock `new Date()`.
+5. **90-day evidence window:** `lastVerifiedDate` (`2026-11-25`) triggers a stale-evidence warning/error once > 90 days old against wall-clock `new Date()`.

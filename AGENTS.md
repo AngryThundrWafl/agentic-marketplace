@@ -8,7 +8,7 @@ Run verification from the repository root with `corepack pnpm` so workspace tool
 
 - **Full gate (run before reporting code, schema, or plugin changes done):** `corepack pnpm release-gate` — runs `typecheck`, `test`, `validate:plugins`, and `build` in sequence so committed `dist/` and marketplace catalogs stay in sync.
 - **Typecheck:** `corepack pnpm typecheck` (`tsc --noEmit`).
-- **Full test suite:** `corepack pnpm test` (`vitest run`, 27 files) — runs unit tests under `build/**/*.test.ts` plus integration/eval suites under `tests/` (invoking globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests).
+- **Full test suite:** `corepack pnpm test` (`vitest run`, 32 files) — runs unit tests under `build/**/*.test.ts` plus integration/eval suites under `tests/` (invoking globally installed `copilot`, `opencode`, and `pi` CLIs from `PATH` for behavioral tests).
 - **Unit / integration subsets:** `corepack pnpm test:unit` (`vitest run build/`, fast unit & emit/verify tests without live CLIs) and `corepack pnpm test:integration` (`vitest run tests/integration/`, live CLI behavioral & full-build E2E tests).
 - **Single test file:** `corepack pnpm test <path/to/file.test.ts>` (e.g., `corepack pnpm test build/sandbox/runner.test.ts` or `corepack pnpm test tests/integration/cli-behavioral.test.ts`; omit `--`, because passing `--` makes Vitest run all files instead of filtering).
 - **Plugin validation:** `corepack pnpm validate:plugins` — checks fixtures and `plugins/*` schemas, MCP rules (`mcp.json` & `mcp.spec.json`), secrets, and symlink containment.
@@ -19,7 +19,7 @@ Run verification from the repository root with `corepack pnpm` so workspace tool
 - **npm publish dry-run:** `corepack pnpm publish:npm -- --dry-run` — previews `npm stage publish` for `earendil.pi.package` and `opencode.opencode.cli` packages under `out-npm/`.
 - **Local Pi & OpenCode package testing (from `out-npm/`):** After `corepack pnpm build`, test built packages locally without publishing to npm or hardcoding secrets:
   - **Pi:** Create an isolated `PI_CODING_AGENT_DIR=/tmp/pi-test`, copy your `~/.pi/agent/{models.json,models-store.json,auth.json}` (and symlink `~/.pi/agent/extensions` if your provider uses local extensions), and copy `~/.pi/agent/settings.json` with `"packages": []` so only the local `out-npm/` build is loaded. Run `PI_CODING_AGENT_DIR=/tmp/pi-test pi install ./out-npm/dockhand-gitops/earendil.pi.package` (and `prompt-engineering`). Verify offline extension loading with `DOCKHAND_MCP_URL="https://example.invalid/mcp" DOCKHAND_MCP_AUTH_TOKEN="test-token" PI_CODING_AGENT_DIR=/tmp/pi-test pi -p --no-session --no-mcp --mode json "Reply OK"`, or test live MCP tool calls with `DOCKHAND_MCP_URL` + `DOCKHAND_MCP_AUTH_TOKEN` set and `--model <provider/model>`.
-  - **OpenCode v2:** `opencode --standalone mcp list` and `GET /api/mcp` do not eagerly connect to remote MCP servers. To verify plugin loading and live MCP tool calls, use an isolated `XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_DATA_HOME` whose `opencode.jsonc` points `"plugins"` at `file://<repo>/out-npm/<plugin>/opencode.opencode.cli` (and declares your provider/model config if needed), then run `opencode --standalone --print-logs --log-level warn plugin list` (confirming no `PluginModule.LoadError`) and `opencode --standalone run --auto -m <provider/model> "..."` from `./out-npm/dockhand-gitops/opencode.opencode.cli`.
+  - **OpenCode v2:** `opencode --standalone mcp list` and `GET /api/mcp` do not eagerly connect to remote MCP servers, and `opencode --standalone plugin list` queries `/api/plugin` before async `setup()` finishes (so it only confirms zero `PluginModule.LoadError` in stderr logs). To verify active plugin registration (`status: "active"`) and live MCP tool calls, use an isolated `XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_DATA_HOME`/`XDG_STATE_HOME` whose `opencode.jsonc` points `"plugins"` at `file://<repo>/out-npm/<plugin>/opencode.opencode.cli`, then query `/api/plugin` + `/api/skill` via `opencode serve` (or `opencode --server <url> plugin list` from the package directory) and run `opencode --standalone run --auto -m <provider/model> "..."` from `./out-npm/dockhand-gitops/opencode.opencode.cli`.
 - **Search note:** `rg` is not installed in this environment, so use `grep -rn` or `find` for repository searches.
 
 ## Architecture Map
@@ -28,7 +28,7 @@ This monorepo separates authoring source, portable Agent Plugins 1.0.0 packages,
 
 - `plugins/<name>/agent-plugin/` — portable Agent Plugins 1.0.0 package root (`plugin.json`, `skills/<skill>/SKILL.md`, optional `mcp.json`, reverse-domain dirs). Contract: [docs/portable-contract.md](docs/portable-contract.md).
 - `plugins/<name>/canonical/` & `overrides/<target>/` — non-portable source and per-plugin native overrides declared in `plugins/<name>/meta.json`. Contract: [docs/canonical-and-build.md](docs/canonical-and-build.md).
-- `build/adapters/<target>/` — reusable target translators (`github.copilot.cli`, `anthropic.claude-code.cli`, `google.antigravity.app`, `opencode.opencode.cli`, `earendil.pi.package`) and 4-column `permissions.md` matrices (`Canonical Permission | Privilege Level | Native Mapping | Enforcement Notes`). Contract: [docs/harnesses.md](docs/harnesses.md).
+- `build/adapters/<target>/` — reusable target translators (`github.copilot.cli`, `openai.codex.cli`, `anysphere.cursor.ide`, `anthropic.claude-code.cli`, `google.antigravity.app`, `opencode.opencode.cli`, `earendil.pi.package`) and 4-column `permissions.md` matrices (`Canonical Permission | Privilege Level | Native Mapping | Enforcement Notes`). Contract: [docs/harnesses.md](docs/harnesses.md).
 - `capabilities/` — `harnesses.yaml`, `features.yaml`, and `evidence/*.json`. Contract: [docs/harnesses.md](docs/harnesses.md).
 - `schemas/` — pinned Agent Plugins 1.0.0 schemas (`plugin.schema.json`, `mcp.schema.json`) and `schemas/internal/`.
 - `build/**/*.test.ts` — co-located unit and adapter emit/verify Vitest suites alongside their source modules.
@@ -39,9 +39,9 @@ This monorepo separates authoring source, portable Agent Plugins 1.0.0 packages,
 
 ## Conventions and Gotchas
 
-- **90-day capability evidence window:** `build/capabilities/registry.ts` treats `lastVerifiedDate` older than 90 days (or unparseable) as stale. `build/cli.ts` uses wall-clock `new Date()`, whereas tests pass a pinned `referenceNow` (such as `new Date("2026-11-25T12:00:00Z")`) so unit tests remain deterministic.
+- **90-day capability evidence window:** `build/capabilities/registry.ts` treats `lastVerifiedDate` older than 90 days (or unparseable) as stale. `build/cli.ts` defaults to wall-clock `new Date()` unless `FullBuildOptions.referenceNow` is passed, whereas tests pass a pinned `referenceNow` (such as `new Date("2026-11-25T12:00:00Z")`) so unit tests remain deterministic.
 - **MCP validation rules:** `mcp.json` rejects `PLUGIN_ROOT` and `PLUGIN_DATA` keys in `env`, requires HTTPS for non-loopback HTTP endpoints, and rejects case-insensitive duplicate headers (`build/validate-mcp.ts`).
-- **Synchronized plugin version bumps:** When modifying content in a shipped plugin skill, bump `version` consistently across `plugin.json`, `.antigravity-plugin/plugin.json` (if present), `SKILL.md` `metadata.version`, `CHANGELOG.md`, `README.md`, regenerated `marketplaces/` (via `corepack pnpm build`), and version assertions in `tests/` so harnesses refresh cached packages.
+- **Synchronized plugin version bumps:** When modifying content in a shipped plugin skill, bump `version` consistently across `plugin.json`, `overrides/google.antigravity.app/.antigravity-plugin/plugin.json` (if present), `SKILL.md` `metadata.version`, `CHANGELOG.md`, `README.md`, regenerated `marketplaces/` (via `corepack pnpm build`), and version assertions in `tests/` so harnesses refresh cached packages.
 - **Minimal scoped edits:** Keep changes within the requested scope so unrelated code, comments, and `docs/` contracts remain intact.
 
 ## Ask Before
@@ -56,6 +56,6 @@ Request explicit user confirmation before any destructive, hard-to-reverse, or e
 
 ## Final Checklist
 
-1. Keep edits inside the requested scope and follow the three-roots separation (`plugins/<name>/`, `plugins/<name>/agent-plugin/`, `dist/<plugin>/<target>/`).
+1. Keep edits inside the requested scope and follow the three-roots separation (`plugins/<name>/`, `plugins/<name>/agent-plugin/`, `dist/<plugin>/<channel>/` and `out-npm/<plugin>/<target>/`).
 2. Verify single tests with `corepack pnpm test <path/to/file.test.ts>` (no `--`).
 3. Pass `corepack pnpm release-gate` before reporting code, schema, or plugin changes done.

@@ -185,14 +185,14 @@ function validatePortableRoot(
   validators: PluginValidators,
   fatalIssues: ValidationIssue[],
   components: ComponentValidationResult[],
-): void {
+): string {
   if (!fs.existsSync(portableRoot) || !fs.statSync(portableRoot).isDirectory()) {
     fatalIssues.push({
       code: "PORTABLE_ROOT_MISSING",
       message: "Missing required agent-plugin/ portable package root",
       file: portableRoot,
     });
-    return;
+    return defaultPluginName;
   }
 
   let pluginName = defaultPluginName;
@@ -271,6 +271,7 @@ function validatePortableRoot(
 
   // Agent Skills validation (per-skill isolation)
   validateSkillsDir(path.join(portableRoot, "skills"), pluginName, components);
+  return pluginName;
 }
 
 function validateMetaJson(
@@ -389,14 +390,19 @@ export function validatePluginDir(pluginDir: string, validators: PluginValidator
 
   // 2. Portable package root (agent-plugin/), plugin.json, mcp.json, skills/
   const portableRoot = path.join(pluginDir, "agent-plugin");
-  validatePortableRoot(portableRoot, path.basename(pluginDir), validators, fatalIssues, components);
+  const pluginName = validatePortableRoot(
+    portableRoot,
+    path.basename(pluginDir),
+    validators,
+    fatalIssues,
+    components,
+  );
 
   // 3. Authoring metadata (meta.json) and optional mcp.spec.json
   validateMetaJson(pluginDir, portableRoot, validators, fatalIssues);
 
   const mcpSpecPath = path.join(pluginDir, "mcp.spec.json");
   if (fs.existsSync(mcpSpecPath)) {
-    const pluginName = path.basename(pluginDir);
     const { fileIssues, serverResults } = validateMcpFile(
       pluginName,
       mcpSpecPath,

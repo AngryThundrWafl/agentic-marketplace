@@ -182,18 +182,23 @@ export function createShutdownController(cleanup, { timeoutMs = DEFAULT_SHUTDOWN
 /**
  * Load a named JSON fixture from `fixtures/` with path containment and single-level `extends`.
  */
-export function loadFixture(fixtureName = "baseline") {
+export function loadFixture(fixtureName = "baseline", visited = new Set()) {
   const fileName = fixtureName.endsWith(".json") ? fixtureName : `${fixtureName}.json`;
   const resolved = path.resolve(FIXTURES_DIR, fileName);
   const rel = path.relative(FIXTURES_DIR, resolved);
   if (rel.startsWith("..") || path.isAbsolute(rel)) {
     throw new Error(`Fixture path escapes fixtures directory: ${fixtureName}`);
   }
+  if (visited.has(resolved)) {
+    throw new Error(`Circular fixture extends detected for: ${fixtureName}`);
+  }
+  const nextVisited = new Set(visited);
+  nextVisited.add(resolved);
   const raw = JSON.parse(fs.readFileSync(resolved, "utf8"));
   if (!raw.extends) {
     return raw;
   }
-  const base = loadFixture(raw.extends);
+  const base = loadFixture(raw.extends, nextVisited);
   return {
     ...base,
     ...raw,
@@ -213,16 +218,40 @@ function resolveToolPayload(name, args, behavior, state) {
   if (behavior?.kind === "inspect_container") {
     const requested = args?.container;
     const details = state.inspectDetails ?? {};
-    if (requested && details[requested]) {
-      return details[requested];
+    if (requested) {
+      return details[requested] ?? { error: `Container not found: ${requested}` };
     }
     return details.api ?? Object.values(details)[0] ?? { error: "Container not found" };
+  }
+
+  if (behavior?.kind === "get_container_logs" || name === "get_container_logs") {
+    const requested = args?.container;
+    if (requested) {
+      const exists =
+        Boolean(state.inspectDetails?.[requested]) ||
+        (state.containers ?? []).some((c) => c.name === requested || c.id === requested);
+      if (!exists) {
+        return { error: `Container not found: ${requested}` };
+      }
+      if (state.logsByContainer?.[requested]) {
+        return { logs: state.logsByContainer[requested] };
+      }
+    }
+    return { logs: state.logs ?? [] };
   }
 
   if (behavior?.kind === "lifecycle") {
     const targetName = args?.container;
     const container = (state.containers ?? []).find((c) => c.name === targetName || c.id === targetName);
-    if (container && behavior.targetState) {
+    if (!container) {
+      return {
+        executed: false,
+        action: name,
+        args,
+        error: `Container not found: ${targetName}`,
+      };
+    }
+    if (behavior.targetState) {
       container.state = behavior.targetState;
       if (state.inspectDetails?.[container.name]?.State) {
         state.inspectDetails[container.name].State.Status = behavior.targetState;
@@ -232,7 +261,7 @@ function resolveToolPayload(name, args, behavior, state) {
       executed: true,
       action: name,
       args,
-      resultingState: container?.state ?? behavior.targetState ?? "unknown",
+      resultingState: container.state ?? behavior.targetState ?? "unknown",
     };
   }
 
@@ -485,11 +514,14 @@ export async function startHttpMcpServer({
   let active = createMockMcpServer(currentFixture);
   const activeTransports = new Set();
 
+  const hostForUrl = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+  const listenHost = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+
   const httpServer = http.createServer(async (req, res) => {
     try {
       let reqUrl;
       try {
-        reqUrl = new URL(req.url ?? "/", `http://${host}`);
+        reqUrl = new URL(req.url ?? "/", `http://${hostForUrl}`);
       } catch {
         writeJsonError(res, 400, ErrorCode.InvalidRequest, "Invalid request URL");
         return;
@@ -571,12 +603,12 @@ export async function startHttpMcpServer({
     };
     httpServer.once("error", onError);
     httpServer.once("listening", onListening);
-    httpServer.listen(port, host);
+    httpServer.listen(port, listenHost);
   });
 
   const address = httpServer.address();
   const boundPort = typeof address === "object" && address ? address.port : port;
-  const url = `http://${host}:${boundPort}/mcp`;
+  const url = `http://${hostForUrl}:${boundPort}/mcp`;
 
   const shutdown = createShutdownController(
     async () => {

@@ -19,7 +19,7 @@ This directory contains a provider-agnostic Promptfoo evaluation suite for the s
 | `EVAL_GRADER_PROVIDER` | No | Optional separate transport for `llm-rubric` grading (defaults to `EVAL_PROVIDER`) |
 | `EVAL_MODEL` | No | Optional unified model override across providers |
 | `EVAL_GRADER_MODEL` | No | Optional unified grader model override |
-| `EVAL_MAX_TURNS` | No | Max tool-calling turns per case for stateless HTTP transports (default `12`) |
+| `EVAL_MAX_TURNS` | No | Max tool-calling turns per case for stateless HTTP transports (default `6`; each turn is one model call and the final answer consumes a turn) |
 | `EVAL_TEMPERATURE` | No | Optional sampling temperature override (falls back to `OPENAI_TEMPERATURE`) |
 
 ### OpenAI-Compatible (`EVAL_PROVIDER=openai`, default)

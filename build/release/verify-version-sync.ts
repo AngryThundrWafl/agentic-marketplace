@@ -82,7 +82,7 @@ export function verifyPluginVersionSync(
     errors.push(`Missing ${path.relative(repoRoot, changelogPath)}`);
   } else {
     const changelog = fs.readFileSync(changelogPath, "utf8");
-    const headingRegex = new RegExp(`^##\\s+v?${escapeRegExp(expectedVersion)}(?:\\b|\\s|$)`, "m");
+    const headingRegex = new RegExp(`^##\\s+v?${escapeRegExp(expectedVersion)}(?=[(\\s]|$)`, "m");
     if (!headingRegex.test(changelog)) {
       errors.push(`CHANGELOG.md does not contain a "## ${expectedVersion}" release heading`);
     }

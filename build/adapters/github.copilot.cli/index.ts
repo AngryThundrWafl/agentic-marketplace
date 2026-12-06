@@ -18,6 +18,11 @@ export class CopilotCliAdapter extends BaseHarnessAdapter {
 
     const mcpConfig = loadEffectiveMcpConfig(pluginDir);
     if (mcpConfig) {
+      // mcp.spec.json takes precedence over a copied agent-plugin/mcp.json: drop the
+      // portable copy so the spec-derived (plan-filtered) artifact is emitted instead.
+      if (fs.existsSync(path.join(pluginDir, "mcp.spec.json"))) {
+        fs.rmSync(path.join(outputDir, "mcp.json"), { force: true });
+      }
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
   }

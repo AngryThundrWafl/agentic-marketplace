@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildNpmPackageJson, resolveNpmScope } from "../../emit/npm-package.ts";
+import { parseMarkdownFrontmatter } from "../../lib/frontmatter.ts";
 import { loadEffectiveMcpConfig } from "../../mcp/config.ts";
 import { emitTargetMcpArtifacts } from "../../mcp/emit.ts";
 import type { TranslationPlan } from "../../translate/plan.ts";
@@ -63,13 +64,55 @@ export class OpenCodeCliAdapter extends BaseHarnessAdapter {
       emitTargetMcpArtifacts(this.id, mcpConfig, outputDir, plan);
     }
 
+    const skillsRootDir = path.join(outputDir, ".opencode/skills");
+    const bundledSkills: Array<{ id: string; name: string; description: string; relPath: string }> = [];
+    const skillIdOwners = new Map<string, string>();
+    if (fs.existsSync(skillsRootDir)) {
+      const skillDirs = fs
+        .readdirSync(skillsRootDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of skillDirs) {
+        const skillMdPath = path.join(skillsRootDir, entry.name, "SKILL.md");
+        if (!fs.existsSync(skillMdPath)) continue;
+        const parsed = parseMarkdownFrontmatter(fs.readFileSync(skillMdPath, "utf8"));
+        const id =
+          typeof parsed?.meta.name === "string" && parsed.meta.name.trim().length > 0
+            ? parsed.meta.name.trim()
+            : entry.name;
+        const description =
+          typeof parsed?.meta.description === "string" && parsed.meta.description.trim().length > 0
+            ? parsed.meta.description.trim()
+            : id;
+        const previousDir = skillIdOwners.get(id);
+        if (previousDir !== undefined) {
+          throw new Error(
+            `Duplicate OpenCode skill id "${id}" declared by skill directories "${previousDir}" and "${entry.name}" — frontmatter "name" values must be unique within .opencode/skills`,
+          );
+        }
+        skillIdOwners.set(id, entry.name);
+        bundledSkills.push({
+          id,
+          name: id,
+          description,
+          relPath: `.opencode/skills/${entry.name}/SKILL.md`,
+        });
+      }
+    }
+
     const sourceManifest = this.readSourcePluginManifest(pluginDir);
     const pluginId = `${resolveNpmScope()}/${sourceManifest.name}-opencode`;
-    const pluginEntrySource = `import path from "node:path";
+    const pluginEntrySource = `import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
-const SKILLS_DIR = path.join(PKG_DIR, ".opencode/skills");
+const BUNDLED_SKILLS = ${JSON.stringify(bundledSkills, null, 2)};
+
+function stripFrontmatter(raw) {
+  const match = /^---\\r?\\n[\\s\\S]*?\\r?\\n---(?:\\r?\\n([\\s\\S]*))?$/.exec(raw);
+  return (match ? (match[1] ?? "") : raw).trim();
+}
 
 /**
  * OpenCode v2 plugin entrypoint registering bundled skills.
@@ -79,7 +122,19 @@ export default {
   async setup(context) {
     if (${String(hasSkills)} && context?.skill?.transform) {
       await context.skill.transform((draft) => {
-        draft.source({ type: "directory", path: SKILLS_DIR });
+        for (const skill of BUNDLED_SKILLS) {
+          if (draft.get?.(skill.id)) continue;
+          const skillPath = path.join(PKG_DIR, skill.relPath);
+          if (!fs.existsSync(skillPath)) continue;
+          const content = stripFrontmatter(fs.readFileSync(skillPath, "utf8"));
+          draft.add?.({
+            id: skill.id,
+            name: skill.name,
+            description: skill.description,
+            path: skillPath,
+            content,
+          });
+        }
       });
     }
   },

@@ -5,7 +5,7 @@
 ## Table of Contents
 
 - [1. Identity & Standing](#1-identity--standing)
-- [2. Emitted `dist/` Layout & Manifest](#2-emitted-dist-layout--manifest)
+- [2. Emitted `out-npm/` Layout & Manifest](#2-emitted-out-npm-layout--manifest)
 - [3. Component & Override Guide](#3-component--override-guide)
 - [4. Variables, Secrets & Permissions](#4-variables-secrets--permissions)
 - [5. Local Validation & Deployment](#5-local-validation--deployment)
@@ -39,12 +39,12 @@
 
 ---
 
-## 2. Emitted `dist/` Layout & Manifest
+## 2. Emitted `out-npm/` Layout & Manifest
 
-`OpenCodeCliAdapter.emitTargetFiles()` copies skills to `.opencode/skills/`, copies `canonical/agents/` and `canonical/commands/`, applies `overrides/opencode.opencode.cli/`, translates `agent-plugin/mcp.json` (if no override `mcp.servers` exists), and writes `opencode.json`, `index.js`, `package.json`, `README.md`, `LICENSE`, and `CHANGELOG.md`.
+`OpenCodeCliAdapter.emitTargetFiles()` copies skills to `.opencode/skills/`, copies `canonical/agents/` and `canonical/commands/`, applies `overrides/opencode.opencode.cli/`, translates `mcp.spec.json` / `agent-plugin/mcp.json` (if no override `mcp.servers` exists), and writes `opencode.json`, `index.js`, `package.json`, `README.md`, `LICENSE`, and `CHANGELOG.md` into gitignored `out-npm/<plugin>/opencode.opencode.cli/`.
 
 ```text
-dist/<plugin>/opencode.opencode.cli/
+out-npm/<plugin>/opencode.opencode.cli/
 ├── .opencode/
 │   ├── skills/<skill-name>/SKILL.md  # From agent-plugin/skills/ (+ materialized sharedReferences)
 │   ├── references/<sharedDir>/       # Optional: when meta.json sharedReferences sets sharedDir
@@ -53,19 +53,15 @@ dist/<plugin>/opencode.opencode.cli/
 ├── opencode.json                     # OpenCode v2 config ($schema, skills, optional mcp.servers)
 ├── index.js                          # Generated ESM OpenCode v2 plugin entrypoint
 ├── package.json                      # Generated npm manifest (@scope/<name>-opencode)
-├── README.md / LICENSE / CHANGELOG.md
-├── compatibility.json                # Generated compatibility & loss report
-├── COMPATIBILITY.md                  # Human-readable compatibility report
-├── manifest.json                     # Input/output SHA-256 content-hash manifest
-├── bom.cdx.json                      # CycloneDX 1.6 JSON SBOM
-├── SHA256SUMS                        # Sorted SHA-256 checksums
-└── provenance.json                   # Build + lockfile + Sigstore verify command
+└── README.md / LICENSE / CHANGELOG.md
 ```
+
+Release metadata (`compatibility.json`, `COMPATIBILITY.md`, `manifest.json`, `bom.cdx.json`, `SHA256SUMS`, `provenance.json`) is emitted when running `corepack pnpm build:release-bundle`.
 
 ### Manifest Rules (`opencode.json`, `index.js`, `package.json`)
 
 - **`opencode.json`:** Verified by `verifyTargetFiles()` to be valid JSON with `$schema` (`"https://opencode.ai/config.json"`), non-empty `skills` array (`["./.opencode/skills"]`) when `.opencode/skills` exists, and `mcp.servers` object whenever `mcp` is present.
-- **`index.js`:** Required by `verifyTargetFiles()`. Generated ESM module exporting `{ id, setup(context) }` that registers `.opencode/skills` via `context.skill.transform` -> `draft.source({ type: "directory", path: SKILLS_DIR })`.
+- **`index.js`:** Required by `verifyTargetFiles()`. Generated ESM module exporting `{ id, setup(context) }` that registers bundled skills via `context.skill.transform` -> `draft.get(skill.id)` / `draft.add({ id, name, description, path, content })`.
 - **`package.json`:** Built by `buildNpmPackageJson()` ([npm-package.ts](../../build/emit/npm-package.ts)) with `name` (`${resolveNpmScope()}/${name}-opencode`, default `@angrythundrwafl`), `type: "module"`, `main: "./index.js"`, `exports: { ".": "./index.js" }`, `keywords: ["opencode", "opencode-plugin", ...]`, `repository`, `publishConfig: { access: "public" }`, and fixed `files` list (`index.js`, `opencode.json`, `.opencode/{skills,references,agents,commands}`, root docs).
 - **`agent-plugins-1.0` separation:** `agent-plugin/plugin.json` and `agent-plugin/mcp.json` are never emitted verbatim; `meta.json` MUST set `"packageFormat": "opencode-native"`.
 
@@ -84,9 +80,9 @@ When creating a plugin targeting `opencode.opencode.cli`:
      - `streamable-http` / `sse` -> `{ type: "remote", url, headers? }`
      - Rewrites `${VAR}` (except `PLUGIN_ROOT` and `PLUGIN_DATA`) to `{env:VAR}`.
 4. **Canonical & runtime components:** `OpenCodeCliAdapter` copies `canonical/agents/` -> `.opencode/agents/` and `canonical/commands/` -> `.opencode/commands/` (with `realpathSync` containment checks), but does **not** copy `canonical/rules/` or `canonical/hooks/`. Note that `index.js` only registers `.opencode/skills` (not agents/commands), and per [harnesses.md](../harnesses.md), `.opencode/plugins/` TS plugins are reserved for custom tools/runtime code.
-5. **Existing overrides & when overrides are required:**
-   - [dockhand-gitops/opencode.json](../../plugins/dockhand-gitops/overrides/opencode.opencode.cli/opencode.json) provides `mcp.servers.dockhand` with `url: "{env:DOCKHAND_MCP_URL}"` and `Authorization: "Bearer {env:DOCKHAND_MCP_AUTH_TOKEN}"` because `agent-plugin/mcp.json` forbids `${VAR}` URLs. `prompt-engineering` has no override.
-   - Use `overrides/opencode.opencode.cli/opencode.json` whenever remote MCP URLs use env placeholders or native `permission` / OpenCode settings are needed, and declare every override file in `meta.json`.
+5. **Existing specs & when overrides are required:**
+   - `dockhand-gitops` compiles `opencode.json` `mcp.servers.dockhand` (`url: "{env:DOCKHAND_MCP_URL}"`, `Authorization: "Bearer {env:DOCKHAND_MCP_AUTH_TOKEN}"`) directly from [mcp.spec.json](../../plugins/dockhand-gitops/mcp.spec.json). `prompt-engineering` has no MCP servers.
+   - Use `overrides/opencode.opencode.cli/opencode.json` only when custom native OpenCode fields (such as `permission` maps) beyond `mcp.spec.json` are needed, and declare every override file in `meta.json`.
 
 ---
 
@@ -115,13 +111,9 @@ When creating a plugin targeting `opencode.opencode.cli`:
   corepack pnpm test tests/integration/cli-behavioral.test.ts
   corepack pnpm release-gate
   ```
-- **Isolated OpenCode v2 verification (`AGENTS.md`):** Point `"plugins"` in an isolated `XDG_CONFIG_HOME` `opencode.jsonc` at `file://<repo>/dist/<plugin>/opencode.opencode.cli`, then run:
-  ```bash
-  opencode --standalone --print-logs --log-level warn plugin list
-  opencode --standalone run --auto -m <provider/model> "..."
-  ```
+- **Isolated OpenCode v2 verification (`AGENTS.md`):** Point `"plugins"` in an isolated `XDG_CONFIG_HOME` `opencode.jsonc` at `file://<repo>/out-npm/<plugin>/opencode.opencode.cli`, check logs for zero `PluginModule.LoadError` via `opencode --standalone --print-logs --log-level warn plugin list`, and verify active `status: "active"` via `opencode serve` (`/api/plugin` + `/api/skill`) or `opencode --standalone run --auto -m <provider/model> "..."`.
 - **Marketplace & npm distribution:**
-  - Included in `marketplaces/catalog.json` ([catalog.ts](../../build/release/catalog.ts)); excluded from root harness catalogs (`.github/plugin/`, `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`).
+  - Included in `marketplaces/catalog.json` (`channelPath: "out-npm/<plugin>/opencode.opencode.cli"`, [catalog.ts](../../build/release/catalog.ts)); excluded from root harness catalogs (`.github/plugin/`, `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`).
   - Published to npm (`NPM_TARGETS` in [publish.ts](../../build/publish.ts)) as `@angrythundrwafl/<plugin>-opencode`: preview via `corepack pnpm publish:npm -- --dry-run` or automated OIDC Trusted Publishing via [publish-npm.yml](../../.github/workflows/publish-npm.yml) and [release-plugin.yml](../../.github/workflows/release-plugin.yml).
 
 ---
@@ -132,4 +124,4 @@ When creating a plugin targeting `opencode.opencode.cli`:
 2. **Override overwrite & npm `files` exclusion:** `emitTargetFiles()` runs `copyOverrides()` *before* overwriting `index.js` and `package.json`, so overrides cannot customize `index.js` or `package.json`. Furthermore, `package.json` `files` only includes `index.js`, `opencode.json`, `.opencode/{skills,references,agents,commands}`, and root docs—custom override paths (such as `.opencode/plugins/*`) would be excluded from npm tarballs.
 3. **MCP translation gaps (`emit.ts`):** `stdio` servers with explicit `cwd` throw an error; `streamable-http` and `sse` both collapse to `type: "remote"`; `description`, `timeoutSeconds`, `enabledTools`, `disabledTools`, and `exposure` are dropped.
 4. **Lazy remote MCP loading (`AGENTS.md`):** `opencode --standalone mcp list` and `GET /api/mcp` do not eagerly connect to remote MCP servers; live tool calls require `opencode --standalone run`.
-5. **Untested & drifting metadata:** `pluginRootExpansion`, `mcpStdio`, `mcpSse`, `agents`, `commands`, `rules`, `hooks`, and `opencode.json` `permission` enforcement are `unknown`/untested. `evidence/opencode.opencode.cli.json` also references a nonexistent `tests/opencode-and-pi-adapters.test.ts` (actual tests are [index.test.ts](../../build/adapters/opencode.opencode.cli/index.test.ts) and [cli-behavioral.test.ts](../../tests/integration/cli-behavioral.test.ts)) and records `2.4.2` while CI pins `@opencode/cli@2.4.3`.
+5. **Untested dimensions:** `pluginRootExpansion`, `mcpStdio`, `mcpSse`, `agents`, `commands`, `rules`, `hooks`, and `opencode.json` `permission` enforcement remain `unknown`/untested. `evidence/opencode.opencode.cli.json` records `2.4.2` (matching local CLI), while CI installs `@opencode/cli@2.4.3`.
