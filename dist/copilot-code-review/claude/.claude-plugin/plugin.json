@@ -1,0 +1,9 @@
+{
+  "name": "copilot-code-review",
+  "version": "1.0.0",
+  "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review.",
+  "author": {
+    "name": "Agent Plugin Marketplace Maintainers"
+  },
+  "license": "MIT"
+}

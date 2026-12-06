@@ -5,6 +5,20 @@
   },
   "plugins": [
     {
+      "name": "copilot-code-review",
+      "version": "1.0.0",
+      "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review.",
+      "source": {
+        "source": "local",
+        "path": "./dist/copilot-code-review/portable"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_FIRST_USE"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "dockhand-gitops",
       "version": "1.1.0",
       "description": "Observe and validate multi-host GitOps Docker stacks via mcp-dockhand with read-only monitoring and confirmation-gated container lifecycle controls.",

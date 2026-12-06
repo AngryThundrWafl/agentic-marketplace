@@ -6,6 +6,12 @@
   "description": "Claude Code marketplace catalog derived from compatibility reports.",
   "plugins": [
     {
+      "name": "copilot-code-review",
+      "source": "./dist/copilot-code-review/claude",
+      "version": "1.0.0",
+      "description": "Portable Agent Plugin for requesting GitHub Copilot online pull request code reviews and curating repository-level custom instructions for Copilot code review."
+    },
+    {
       "name": "dockhand-gitops",
       "source": "./dist/dockhand-gitops/claude",
       "version": "1.1.0",

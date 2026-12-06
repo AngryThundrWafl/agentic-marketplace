@@ -3,6 +3,118 @@
   "generatedFrom": "compatibility.json",
   "entries": [
     {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "anthropic.claude-code.cli",
+      "packageFormat": "claude-native",
+      "channelPath": "dist/copilot-code-review/claude",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "anysphere.cursor.ide",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/copilot-code-review/portable",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "earendil.pi.package",
+      "packageFormat": "pi-package",
+      "channelPath": "out-npm/copilot-code-review/earendil.pi.package",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "github.copilot.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/copilot-code-review/portable",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "google.antigravity.app",
+      "packageFormat": "antigravity-native",
+      "channelPath": "dist/copilot-code-review/antigravity",
+      "adapterVersion": "0.2.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "openai.codex.cli",
+      "packageFormat": "agent-plugins-1.0",
+      "channelPath": "dist/copilot-code-review/portable",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
+      "plugin": "copilot-code-review",
+      "version": "1.0.0",
+      "target": "opencode.opencode.cli",
+      "packageFormat": "opencode-native",
+      "channelPath": "out-npm/copilot-code-review/opencode.opencode.cli",
+      "adapterVersion": "0.1.0",
+      "emitted": [
+        {
+          "id": "copilot-code-review:skill:copilot-code-review",
+          "status": "exact"
+        }
+      ],
+      "omitted": [],
+      "securityWarnings": []
+    },
+    {
       "plugin": "dockhand-gitops",
       "version": "1.1.0",
       "target": "anthropic.claude-code.cli",
