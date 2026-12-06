@@ -275,6 +275,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "anthropic.claude-code.cli",
       "packageFormat": "claude-native",
       "channelPath": "dist/prompt-engineering/claude",
@@ -295,6 +296,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "anysphere.cursor.ide",
       "packageFormat": "agent-plugins-1.0",
       "channelPath": "dist/prompt-engineering/portable",
@@ -315,6 +317,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "earendil.pi.package",
       "packageFormat": "pi-package",
       "channelPath": "out-npm/prompt-engineering/earendil.pi.package",
@@ -335,6 +338,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "github.copilot.cli",
       "packageFormat": "agent-plugins-1.0",
       "channelPath": "dist/prompt-engineering/portable",
@@ -355,6 +359,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "google.antigravity.app",
       "packageFormat": "antigravity-native",
       "channelPath": "dist/prompt-engineering/antigravity",
@@ -375,6 +380,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "openai.codex.cli",
       "packageFormat": "agent-plugins-1.0",
       "channelPath": "dist/prompt-engineering/portable",
@@ -395,6 +401,7 @@
     {
       "plugin": "prompt-engineering",
       "version": "1.10.1",
+      "releaseRef": "prompt-engineering@v1.10.1",
       "target": "opencode.opencode.cli",
       "packageFormat": "opencode-native",
       "channelPath": "out-npm/prompt-engineering/opencode.opencode.cli",
