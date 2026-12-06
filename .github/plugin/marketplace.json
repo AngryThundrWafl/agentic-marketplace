@@ -7,7 +7,12 @@
   "plugins": [
     {
       "name": "copilot-code-review",
-      "source": "./dist/copilot-code-review/portable",
+      "source": {
+        "source": "github",
+        "repo": "AngryThundrWafl/agentic-marketplace",
+        "ref": "copilot-code-review@v2.0.0",
+        "path": "dist/copilot-code-review/portable"
+      },
       "version": "2.0.0",
       "description": "Portable Agent Plugin for creating and auditing repository-curated custom instructions for GitHub Copilot code review."
     },
